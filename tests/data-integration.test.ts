@@ -58,7 +58,33 @@ test('池卡 upgrade 生效：碎甲升级为 5 伤 + 易伤 1', () => {
   assert.equal(next.enemies[0].statuses.vulnerable, 1);
 });
 
-test('thorns 仍被数据层拦住（GC G-E4：不进 MVP）', () => {
-  const broken = [{ ...CARDS[0], id: 'thorns_card', effects: [{ kind: 'buff', key: 'thorns', value: 1 }] }];
-  assert.ok(lintCards(broken).some((issue) => issue.message.includes('buff.key')));
+test('池卡 id 与 GD-03b 权威 id 一一对应（20 张，attack10/skill8/power2）', () => {
+  const gdIds = [
+    'sunder_wave', 'armor_crush', 'shield_bash', 'press', 'venom_edge',
+    'toxic_thrust', 'quick_stab', 'double_cut', 'bone_break', 'execution',
+    'war_cry', 'whetstone', 'thorn_breath', 'intimidate', 'toxic_cloud',
+    'expose', 'bulwark_stance', 'second_wind', 'feint', 'war_plan',
+  ];
+  assert.deepEqual(POOL_CARDS.map((card) => card.id), gdIds);
+  const byType = POOL_CARDS.reduce<Record<string, number>>((acc, card) => {
+    acc[card.type] = (acc[card.type] ?? 0) + 1;
+    return acc;
+  }, {});
+  assert.deepEqual(byType, { attack: 10, skill: 8, power: 2 });
+});
+
+test('卡 28 为 thorn_breath（M-85），旧 id 已清除', () => {
+  const ids = POOL_CARDS.map((card) => card.id);
+  assert.equal(ids.indexOf('rage_breath'), -1);
+  assert.equal(ids.indexOf('venom_blade'), -1);
+  assert.equal(ids.indexOf('thorn_breath') >= 0, true);
+  const thorn = POOL_CARDS.find((card) => card.id === 'thorn_breath');
+  assert.equal(thorn?.type, 'power');
+  assert.deepEqual(thorn?.effects, [{ kind: 'buff', key: 'thorns', value: 2 }]);
+  assert.deepEqual(thorn?.upgrade?.effects, [{ kind: 'buff', key: 'thorns', value: 3 }]);
+});
+
+test('thorns 留在 MVP：buff 白名单接受 thorns 且 lint 通过', () => {
+  const card = { ...CARDS[0], id: 'thorns_card', desc: '获得荆棘。', effects: [{ kind: 'buff' as const, key: 'thorns', value: 1 }] };
+  assert.deepEqual(lintCards([card]), []);
 });

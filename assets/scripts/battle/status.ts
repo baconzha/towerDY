@@ -3,9 +3,8 @@
 
 export type StatusKey = 'strength' | 'vulnerable' | 'weak' | 'poison' | 'thorns';
 
-// buff / debuff 白名单分开（M-10 / GC G-E4）：MVP 的 buff 只留 strength
-// thorns 结算仍在 damage.ts 待审核确认，但数据层不允许出现，避免不进 MVP 的机制混入卡表
-export const BUFF_KEYS: readonly StatusKey[] = ['strength'];
+// buff / debuff 白名单分开（M-10 / M-71 / M-84）：thorns 留在 MVP，白名单 = strength | thorns
+export const BUFF_KEYS: readonly StatusKey[] = ['strength', 'thorns'];
 export const DEBUFF_KEYS: readonly StatusKey[] = ['vulnerable', 'weak', 'poison'];
 export const STATUS_KEYS: readonly StatusKey[] = ['strength', 'vulnerable', 'weak', 'poison', 'thorns'];
 

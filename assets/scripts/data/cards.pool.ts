@@ -100,7 +100,8 @@ export const POOL_CARDS: CardDef[] = [
     },
   },
   {
-    id: 'venom_blade',
+    // M-37 / GD-03b id 对照表：venom_blade → venom_edge（避开遗物 relic_venom_flask）
+    id: 'venom_edge',
     name: '淬毒',
     desc: '造成2点伤害，施加2层中毒。',
     type: 'attack',
@@ -206,7 +207,7 @@ export const POOL_CARDS: CardDef[] = [
     id: 'war_cry',
     name: '战吼',
     desc: '获得3点力量。',
-    type: 'skill',
+    type: 'power', // M-38 / M-75：war_cry 转 power（单条 buff，M-11 结算）
     cost: 2,
     rarity: 'uncommon',
     target: 'self',
@@ -239,24 +240,22 @@ export const POOL_CARDS: CardDef[] = [
     },
   },
   {
-    id: 'rage_breath',
-    name: '怒息',
-    desc: '获得2点力量，抽2张牌。',
-    type: 'skill',
+    // M-38 / M-75 / M-85：卡 28 由 rage_breath 改为 thorn_breath，type 转 power、单条 thorns buff
+    // 数值按 M-84（thorns 2，重开时才提到 3）；name/desc 待 GD 在 D17 冻结文案
+    id: 'thorn_breath',
+    name: '荆棘之息',
+    desc: '获得2点荆棘。',
+    type: 'power',
     cost: 2,
     rarity: 'uncommon',
     target: 'self',
-    effects: [
-      { kind: 'buff', key: 'strength', value: 2 },
-      { kind: 'draw', value: 2 },
-    ],
-    keywords: ['strength'],
+    // keywords 只放 4 个展示关键词（M-09），thorns 不是展示关键词，故留空
+    effects: [{ kind: 'buff', key: 'thorns', value: 2 }],
+    keywords: [],
     pool: 'common',
     upgrade: {
-      effects: [
-        { kind: 'buff', key: 'strength', value: 3 },
-        { kind: 'draw', value: 2 },
-      ],
+      desc: '获得3点荆棘。',
+      effects: [{ kind: 'buff', key: 'thorns', value: 3 }],
     },
   },
   {
