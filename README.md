@@ -26,7 +26,7 @@ npm install                 # 只装 typescript + @types/node（开发依赖）
 npm test                    # 编译 + 跑全部单测
 npm run typecheck           # 只做类型检查
 npm run lint:data           # 校验卡表/玩家表/敌人意图表
-npm run sim -- --seed 1 --runs 100 --policy greedy
+npm run sim -- --seed 1 --runs 100 --policy greedy --build 力量叠伤
 npm run sim -- --seed 1 --runs 100 --policy idle --enemies rot_rat --out .sim-out/report.json
 ```
 
@@ -39,7 +39,10 @@ npm run sim -- --seed 1 --runs 100 --policy idle --enemies rot_rat --out .sim-ou
 - `resolve(state, play, content)` 是纯函数：不改入参，非法出牌原样返回。
 - 数值与文案全部在 `assets/scripts/data/`（GD/GC 所有），代码里不写魔法数值。
 - UI 只读 `globalThis.__TW.snapshot()`，交互只发 `events.emit('ui:*')`。
-- 8 个遗物 hook 白名单在 `battle/hooks.ts`，新增 hook 需走变更单。
+- 8 个遗物 hook 白名单在 `battle/hooks.ts`：同 hook 按 `relicOrder` 串行、handler 只返回 patch；
+  `onHurt` 在扣血前且仅当预判 `hpLoss>0`；`onBattleWin` 写 `run.flags`（跨战斗，不进永久存档）。
+  遗物 hook 属于 run 级会话（`battle/session.ts`），因此 `resolve(state, play, content)` 保持三参。
+- 升级读 `CardDef.upgrade` 内嵌字段；`power` 的持续 buff 用单条 `buff` 表达，不新增字段。
 
 ## 已知限制
 
