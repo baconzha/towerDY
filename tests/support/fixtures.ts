@@ -1,0 +1,36 @@
+// 测试夹具：允许用自定义表构造 ContentPack，便于把数值固定成断言可算的值
+
+import { createContent, type ContentPack } from '../../assets/scripts/data/index';
+import { STARTER_CARDS, STARTER_DECK } from '../../assets/scripts/data/cards.starter';
+import { PLAYER, type PlayerDef } from '../../assets/scripts/data/battle';
+import { ENEMIES, type EnemyDef } from '../../assets/scripts/data/enemies';
+import type { CardDef } from '../../assets/scripts/data/cards';
+
+export interface FixtureOptions {
+  cards?: readonly CardDef[];
+  player?: PlayerDef;
+  enemies?: readonly EnemyDef[];
+  starterDeck?: readonly string[];
+}
+
+// 高血量低攻击木桩：用于"连点 20 次回合"这类需要长局的断言
+export const TANK_ID = 'tank';
+export const DUMMY_ID = 'rot_rat';
+
+const TANK: EnemyDef = {
+  id: TANK_ID,
+  name: '木桩',
+  tier: 'normal',
+  hp: 999,
+  pattern: 'loop',
+  intents: [{ id: 'tank_hit', type: 'attack', value: 1, text: '轻击' }],
+};
+
+export function makeContent(options: FixtureOptions = {}): ContentPack {
+  return createContent({
+    cards: options.cards ?? STARTER_CARDS,
+    player: options.player ?? PLAYER,
+    enemies: options.enemies ?? [...ENEMIES, TANK],
+    starterDeck: options.starterDeck ?? STARTER_DECK,
+  });
+}

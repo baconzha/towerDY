@@ -1,0 +1,62 @@
+// 卡表契约（§3.3，D8 冻结）：字段与文案由 GD 维护，数值由 GC 维护，CD 只读消费
+// 文件拆分按 GD errata E8：GD 的 10 张初始卡在 cards.starter.ts，GC 的 20 张池卡在 cards.pool.ts
+// 本文件只放契约类型与合并导出，避免双所有者改同一文件
+
+import { STARTER_CARDS, STARTER_DECK } from './cards.starter';
+import { POOL_CARDS } from './cards.pool';
+
+export type CardType = 'attack' | 'skill' | 'power';
+export type CardRarity = 'common' | 'uncommon' | 'rare';
+export type CardTarget = 'enemy' | 'self' | 'none';
+export type CardPool = 'starter' | 'common' | 'unlock';
+export type KeywordKey = 'strength' | 'vulnerable' | 'weak' | 'poison';
+
+// effects 只放数值与枚举，禁止函数、回调、字符串表达式
+// hit = 总命中段数，缺省 1；每段独立走一次完整伤害公式（GD-02 §4.2 / errata E11）
+export type Effect =
+  | { kind: 'damage'; value: number; hit?: number }
+  | { kind: 'block'; value: number }
+  | { kind: 'draw'; value: number }
+  | { kind: 'buff'; key: string; value: number }
+  | { kind: 'debuff'; key: string; value: number };
+
+export const EFFECT_KINDS: readonly Effect['kind'][] = ['damage', 'block', 'draw', 'buff', 'debuff'];
+
+export interface CardDef {
+  id: string;
+  name: string;
+  desc: string;
+  type: CardType;
+  cost: number;
+  rarity: CardRarity;
+  target: CardTarget;
+  effects: Effect[];
+  // 仅用于卡面图标与检索，不参与结算（errata E10）；结算只认 effects
+  keywords: string[];
+  exhaust?: boolean;
+  pool: CardPool;
+}
+
+export const CARD_FIELDS: readonly string[] = [
+  'id',
+  'name',
+  'desc',
+  'type',
+  'cost',
+  'rarity',
+  'target',
+  'effects',
+  'keywords',
+  'exhaust',
+  'pool',
+];
+
+export const CARD_TYPES: readonly CardType[] = ['attack', 'skill', 'power'];
+export const CARD_RARITIES: readonly CardRarity[] = ['common', 'uncommon', 'rare'];
+export const CARD_TARGETS: readonly CardTarget[] = ['enemy', 'self', 'none'];
+export const CARD_POOLS: readonly CardPool[] = ['starter', 'common', 'unlock'];
+export const KEYWORDS: readonly KeywordKey[] = ['strength', 'vulnerable', 'weak', 'poison'];
+
+export const CARDS: readonly CardDef[] = [...STARTER_CARDS, ...POOL_CARDS];
+
+export { STARTER_CARDS, STARTER_DECK, POOL_CARDS };

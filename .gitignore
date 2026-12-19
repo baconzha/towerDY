@@ -1,0 +1,11 @@
+library/
+temp/
+local/
+build/
+profiles/
+native/
+node_modules/
+.node-build/
+.sim-out/
+*.log
+.DS_Store

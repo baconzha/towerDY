@@ -1,0 +1,217 @@
+// 跑分 CLI（CD-04）：node 批量对局，输出 JSON
+// 用法：npm run sim -- --seed 1 --runs 100 --policy greedy [--out report.json]
+// 判定同 seed 一致性看 summary.digest 与 runs 数组
+
+import { createHash } from 'node:crypto';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { dirname } from 'node:path';
+import { mixSeed } from '../../assets/scripts/core/rng';
+import { CONTENT, DATA_VERSION, type ContentPack } from '../../assets/scripts/data/index';
+import { resolve, validatePlay, type BattlePlay } from '../../assets/scripts/battle/resolve';
+import { createBattle, isBattleOver } from '../../assets/scripts/battle/state';
+import type { BattleState } from '../../assets/scripts/battle/types';
+
+export type PolicyName = 'greedy' | 'attackOnly' | 'idle';
+
+export interface RunResult {
+  index: number;
+  seed: number;
+  result: 'win' | 'lose' | 'timeout';
+  turns: number;
+  hpLeft: number;
+  enemyHpLeft: Record<string, number>;
+  cardsPlayed: number;
+  autoAttacks: number;
+  damageDealt: number;
+  damageTaken: number;
+}
+
+export interface SimSummary {
+  wins: number;
+  losses: number;
+  timeouts: number;
+  winRate: number;
+  avgTurns: number;
+  avgHpLeft: number;
+  digest: string;
+}
+
+export interface SimReport {
+  meta: {
+    tool: string;
+    dataVersion: string;
+    seed: number;
+    runs: number;
+    policy: PolicyName;
+    generatedAt: string;
+  };
+  runs: RunResult[];
+  summary: SimSummary;
+}
+
+const MAX_TURNS = 200;
+
+function lowestHpEnemyId(state: BattleState): string | undefined {
+  const alive = state.enemies.filter((enemy) => enemy.hp > 0);
+  if (alive.length === 0) return undefined;
+  return alive.reduce((best, enemy) => (enemy.hp < best.hp ? enemy : best), alive[0]).id;
+}
+
+// 极简代理策略：只依赖卡牌 type/effects 枚举，不认具体卡 id
+function pickPlay(state: BattleState, content: ContentPack, policy: PolicyName): BattlePlay | null {
+  if (policy === 'idle') return null;
+  const candidates: number[] = [];
+  state.deck.hand.forEach((cardId, index) => {
+    const card = content.cards[cardId];
+    if (!card) return;
+    if (policy === 'attackOnly' && card.type !== 'attack') return;
+    candidates.push(index);
+  });
+  const rank = (index: number): number => {
+    const card = content.cards[state.deck.hand[index]];
+    return card && card.type === 'attack' ? 0 : 1;
+  };
+  candidates.sort((a, b) => rank(a) - rank(b) || a - b);
+  for (const handIndex of candidates) {
+    const cardId = state.deck.hand[handIndex];
+    const card = content.cards[cardId];
+    if (!card) continue;
+    const play: BattlePlay = {
+      kind: 'playCard',
+      cardId,
+      handIndex,
+      targetId: card.target === 'enemy' ? lowestHpEnemyId(state) : undefined,
+    };
+    if (validatePlay(state, play, content).ok) return play;
+  }
+  return null;
+}
+
+export interface RunOptions {
+  seed: number;
+  content?: ContentPack;
+  policy?: PolicyName;
+  enemyIds?: readonly string[];
+}
+
+export function simulateRun(options: RunOptions): RunResult {
+  const content = options.content ?? CONTENT;
+  const policy = options.policy ?? 'greedy';
+  let state = createBattle({ seed: options.seed, enemyIds: options.enemyIds }, content);
+  let turns = 0;
+  while (!isBattleOver(state) && turns < MAX_TURNS) {
+    turns++;
+    let play = pickPlay(state, content, policy);
+    while (play && state.phase === 'PlayerTurn') {
+      state = resolve(state, play, content);
+      if (state.phase !== 'PlayerTurn') break;
+      play = pickPlay(state, content, policy);
+    }
+    if (state.phase !== 'PlayerTurn') break;
+    state = resolve(state, { kind: 'endTurn' }, content);
+  }
+  const enemyHpLeft: Record<string, number> = {};
+  for (const enemy of state.enemies) enemyHpLeft[enemy.id] = enemy.hp;
+  const result: RunResult['result'] = state.phase === 'Win' ? 'win' : state.phase === 'Lose' ? 'lose' : 'timeout';
+  return {
+    index: 0,
+    seed: options.seed,
+    result,
+    turns: state.turn,
+    hpLeft: state.player.hp,
+    enemyHpLeft,
+    cardsPlayed: state.stats.cardsPlayed,
+    autoAttacks: state.stats.autoAttacks,
+    damageDealt: state.stats.damageDealt,
+    damageTaken: state.stats.damageTaken,
+  };
+}
+
+export function runSeed(baseSeed: number, index: number): number {
+  return mixSeed(((baseSeed >>> 0) ^ Math.imul(index + 1, 0x9e3779b1)) >>> 0);
+}
+
+export function simulate(
+  baseSeed: number,
+  runs: number,
+  policy: PolicyName,
+  content: ContentPack = CONTENT,
+  enemyIds?: readonly string[],
+): SimReport {
+  const results: RunResult[] = [];
+  for (let i = 0; i < runs; i++) {
+    const result = simulateRun({ seed: runSeed(baseSeed, i), content, policy, enemyIds });
+    result.index = i;
+    results.push(result);
+  }
+  const wins = results.filter((r) => r.result === 'win').length;
+  const timeouts = results.filter((r) => r.result === 'timeout').length;
+  const losses = results.length - wins - timeouts;
+  const avgTurns = results.reduce((sum, r) => sum + r.turns, 0) / Math.max(results.length, 1);
+  const avgHpLeft = results.reduce((sum, r) => sum + r.hpLeft, 0) / Math.max(results.length, 1);
+  const digest = createHash('sha256').update(JSON.stringify(results)).digest('hex');
+  return {
+    meta: {
+      tool: 'run-sim',
+      dataVersion: DATA_VERSION,
+      seed: baseSeed,
+      runs,
+      policy,
+      generatedAt: new Date().toISOString(),
+    },
+    runs: results,
+    summary: {
+      wins,
+      losses,
+      timeouts,
+      winRate: wins / Math.max(results.length, 1),
+      avgTurns,
+      avgHpLeft,
+      digest,
+    },
+  };
+}
+
+function readArg(argv: readonly string[], name: string, fallback: string): string {
+  const prefix = `--${name}=`;
+  for (let i = 0; i < argv.length; i++) {
+    if (argv[i].startsWith(prefix)) return argv[i].slice(prefix.length);
+    if (argv[i] === `--${name}` && argv[i + 1] !== undefined) return argv[i + 1];
+  }
+  return fallback;
+}
+
+function main(): void {
+  const argv = process.argv.slice(2);
+  const seed = Number(readArg(argv, 'seed', '1'));
+  const runs = Number(readArg(argv, 'runs', '100'));
+  const policy = readArg(argv, 'policy', 'greedy') as PolicyName;
+  const out = readArg(argv, 'out', '');
+  const enemiesArg = readArg(argv, 'enemies', '');
+  const enemyIds = enemiesArg ? enemiesArg.split(',').map((id) => id.trim()).filter((id) => id.length > 0) : undefined;
+  if (!Number.isFinite(seed) || !Number.isFinite(runs) || runs <= 0) {
+    console.error('参数不合法：--seed <number> --runs <positive number>');
+    process.exitCode = 2;
+    return;
+  }
+  if (['greedy', 'attackOnly', 'idle'].indexOf(policy) < 0) {
+    console.error(`未知 policy: ${policy}（可选 greedy / attackOnly / idle）`);
+    process.exitCode = 2;
+    return;
+  }
+  const report = simulate(seed, Math.floor(runs), policy, CONTENT, enemyIds);
+  const json = JSON.stringify(report, null, 2);
+  if (out) {
+    mkdirSync(dirname(out) || '.', { recursive: true });
+    writeFileSync(out, json);
+    const s = report.summary;
+    console.log(
+      `runs=${report.meta.runs} seed=${seed} policy=${policy} win=${s.wins} lose=${s.losses} ` +
+        `timeout=${s.timeouts} winRate=${(s.winRate * 100).toFixed(1)}% avgTurns=${s.avgTurns.toFixed(1)} digest=${s.digest}`,
+    );
+    return;
+  }
+  console.log(json);
+}
+
+if (require.main === module) main();

@@ -1,0 +1,22 @@
+{
+  "name": "towerDY",
+  "uuid": "3f6a1c2e-8b47-4d95-9a1e-2c5b7d9f0a13",
+  "version": "0.1.0-b1",
+  "private": true,
+  "description": "方案 B 构筑爬塔 · B1 战斗骨架",
+  "creator": {
+    "version": "3.8.6"
+  },
+  "type": "2d",
+  "scripts": {
+    "build:node": "tsc -p tsconfig.node.json",
+    "typecheck": "tsc -p tsconfig.node.json --noEmit",
+    "test": "npm run build:node && node --test \".node-build/tests/*.test.js\"",
+    "sim": "npm run build:node && node .node-build/tools/run-sim/index.js",
+    "lint:data": "npm run build:node && node .node-build/tools/lint-data/index.js"
+  },
+  "devDependencies": {
+    "@types/node": "22.7.5",
+    "typescript": "5.6.3"
+  }
+}

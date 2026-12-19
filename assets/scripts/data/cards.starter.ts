@@ -1,0 +1,160 @@
+// GD-03 · 10 张初始卡（剑士 MVP）· 交付日 D5
+// 字段与 B-分工案 §3.3 完全一致；数值为初值，GC-01 复核后覆盖（errata E6）
+// 文案（name/desc/type/target/pool）归 GD，D20 冻结
+
+import type { CardDef, CardPool, CardRarity, CardTarget, CardType, Effect } from './cards';
+
+interface StarterCardInput {
+  id: string;
+  name: string;
+  desc: string;
+  type: CardType;
+  cost: number;
+  effects: Effect[];
+  pool: CardPool;
+  target?: CardTarget;
+  rarity?: CardRarity;
+  keywords?: string[];
+  exhaust?: boolean;
+}
+
+function card(input: StarterCardInput): CardDef {
+  return {
+    id: input.id,
+    name: input.name,
+    desc: input.desc,
+    type: input.type,
+    cost: input.cost,
+    rarity: input.rarity ?? 'common',
+    target: input.target ?? 'none',
+    effects: input.effects,
+    keywords: input.keywords ?? [],
+    exhaust: input.exhaust,
+    pool: input.pool,
+  };
+}
+
+export const STARTER_CARDS: readonly CardDef[] = [
+  card({
+    id: 'strike',
+    name: '斩击',
+    desc: '造成6点伤害。',
+    type: 'attack',
+    cost: 1,
+    target: 'enemy',
+    effects: [{ kind: 'damage', value: 6 }],
+    pool: 'starter',
+  }),
+  card({
+    id: 'quick_slash',
+    name: '快斩',
+    desc: '造成4点伤害。',
+    type: 'attack',
+    cost: 0,
+    target: 'enemy',
+    effects: [{ kind: 'damage', value: 4 }],
+    pool: 'starter',
+  }),
+  card({
+    id: 'sweep',
+    name: '横扫',
+    desc: '造成2点伤害，共3次。',
+    type: 'attack',
+    cost: 1,
+    target: 'enemy',
+    effects: [{ kind: 'damage', value: 2, hit: 3 }],
+    pool: 'starter',
+  }),
+  card({
+    id: 'sunder',
+    name: '破甲',
+    desc: '造成5点伤害，施加2层易伤。',
+    type: 'attack',
+    cost: 1,
+    target: 'enemy',
+    effects: [
+      { kind: 'damage', value: 5 },
+      { kind: 'debuff', key: 'vulnerable', value: 2 },
+    ],
+    keywords: ['vulnerable'],
+    pool: 'starter',
+  }),
+  card({
+    id: 'heavy_slash',
+    name: '重斩',
+    desc: '造成14点伤害。',
+    type: 'attack',
+    cost: 2,
+    target: 'enemy',
+    effects: [{ kind: 'damage', value: 14 }],
+    pool: 'starter',
+  }),
+  card({
+    id: 'defend',
+    name: '格挡',
+    desc: '获得5点护甲。',
+    type: 'skill',
+    cost: 1,
+    target: 'self',
+    effects: [{ kind: 'block', value: 5 }],
+    pool: 'starter',
+  }),
+  card({
+    id: 'iron_wall',
+    name: '铁壁',
+    desc: '获得9点护甲。',
+    type: 'skill',
+    cost: 2,
+    target: 'self',
+    effects: [{ kind: 'block', value: 9 }],
+    pool: 'starter',
+  }),
+  card({
+    id: 'brace',
+    name: '应急',
+    desc: '获得3点护甲。',
+    type: 'skill',
+    cost: 0,
+    target: 'self',
+    effects: [{ kind: 'block', value: 3 }],
+    pool: 'starter',
+  }),
+  card({
+    id: 'steady',
+    name: '稳固',
+    desc: '获得4点护甲，抽1张牌。',
+    type: 'skill',
+    cost: 1,
+    target: 'self',
+    effects: [
+      { kind: 'block', value: 4 },
+      { kind: 'draw', value: 1 },
+    ],
+    pool: 'starter',
+  }),
+  card({
+    id: 'tactics',
+    name: '战术',
+    desc: '抽2张牌。',
+    type: 'skill',
+    cost: 1,
+    target: 'none',
+    effects: [{ kind: 'draw', value: 2 }],
+    pool: 'starter',
+  }),
+];
+
+// 初始牌组：10 张 = 5 攻击 + 4 防御 + 1 技能，无重复卡（便于跑分与图鉴对账）
+// 战斗开始时用 rng(seed, 'battle') 洗牌
+export const STARTER_DECK: readonly string[] = [
+  'strike',
+  'quick_slash',
+  'sweep',
+  'sunder',
+  'heavy_slash',
+  'defend',
+  'iron_wall',
+  'brace',
+  'steady',
+  'tactics',
+];
