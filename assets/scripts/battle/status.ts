@@ -1,9 +1,15 @@
 // 护甲与四关键词：力量 strength / 易伤 vulnerable / 虚弱 weak / 中毒 poison
 // 全部为纯函数，不依赖战斗状态对象，便于单独测试（CD-05）
 
-export type StatusKey = 'strength' | 'vulnerable' | 'weak' | 'poison';
+export type StatusKey = 'strength' | 'vulnerable' | 'weak' | 'poison' | 'thorns';
 
-export const STATUS_KEYS: readonly StatusKey[] = ['strength', 'vulnerable', 'weak', 'poison'];
+// buff / debuff 白名单分开（M-10）：thorns 只做 buff，不进四关键词
+export const BUFF_KEYS: readonly StatusKey[] = ['strength', 'thorns'];
+export const DEBUFF_KEYS: readonly StatusKey[] = ['vulnerable', 'weak', 'poison'];
+export const STATUS_KEYS: readonly StatusKey[] = ['strength', 'vulnerable', 'weak', 'poison', 'thorns'];
+
+// 易伤/虚弱层数上限 5（M-25）
+export const STATUS_CAPS: Partial<Record<StatusKey, number>> = { vulnerable: 5, weak: 5 };
 
 export type StatusMap = Partial<Record<StatusKey, number>>;
 
@@ -20,7 +26,9 @@ export function setStatus(map: StatusMap, key: StatusKey, value: number): Status
 }
 
 export function addStatus(map: StatusMap, key: StatusKey, delta: number): StatusMap {
-  return setStatus(map, key, getStatus(map, key) + delta);
+  const cap = STATUS_CAPS[key];
+  const raw = getStatus(map, key) + delta;
+  return setStatus(map, key, cap === undefined ? raw : Math.min(raw, cap));
 }
 
 export interface DamageInput {

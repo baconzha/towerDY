@@ -22,6 +22,16 @@ export type Effect =
 
 export const EFFECT_KINDS: readonly Effect['kind'][] = ['damage', 'block', 'draw', 'buff', 'debuff'];
 
+// 升级用内嵌字段，不做独立升级表（M-12 / M-30）；无该字段的卡不可升级
+export interface CardUpgrade {
+  cost?: number;
+  effects?: Effect[];
+  exhaust?: boolean;
+  desc?: string; // 文案归 GD
+}
+
+export const UPGRADE_FIELDS: readonly string[] = ['cost', 'effects', 'exhaust', 'desc'];
+
 export interface CardDef {
   id: string;
   name: string;
@@ -31,10 +41,11 @@ export interface CardDef {
   rarity: CardRarity;
   target: CardTarget;
   effects: Effect[];
-  // 仅用于卡面图标与检索，不参与结算（errata E10）；结算只认 effects
-  keywords: string[];
+  // 仅用于卡面图标与检索，不参与结算（errata E10 / M-09）
+  keywords: KeywordKey[];
   exhaust?: boolean;
   pool: CardPool;
+  upgrade?: CardUpgrade;
 }
 
 export const CARD_FIELDS: readonly string[] = [
@@ -49,6 +60,7 @@ export const CARD_FIELDS: readonly string[] = [
   'keywords',
   'exhaust',
   'pool',
+  'upgrade',
 ];
 
 export const CARD_TYPES: readonly CardType[] = ['attack', 'skill', 'power'];

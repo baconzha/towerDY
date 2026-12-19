@@ -2,7 +2,7 @@
 // 字段与 B-分工案 §3.3 完全一致；数值为初值，GC-01 复核后覆盖（errata E6）
 // 文案（name/desc/type/target/pool）归 GD，D20 冻结
 
-import type { CardDef, CardPool, CardRarity, CardTarget, CardType, Effect } from './cards';
+import type { CardDef, CardPool, CardRarity, CardTarget, CardType, Effect, KeywordKey } from './cards';
 
 interface StarterCardInput {
   id: string;
@@ -14,7 +14,7 @@ interface StarterCardInput {
   pool: CardPool;
   target?: CardTarget;
   rarity?: CardRarity;
-  keywords?: string[];
+  keywords?: KeywordKey[];
   exhaust?: boolean;
 }
 
@@ -68,13 +68,13 @@ export const STARTER_CARDS: readonly CardDef[] = [
   card({
     id: 'sunder',
     name: '破甲',
-    desc: '造成5点伤害，施加2层易伤。',
+    desc: '造成4点伤害，施加1层易伤。',
     type: 'attack',
     cost: 1,
     target: 'enemy',
     effects: [
-      { kind: 'damage', value: 5 },
-      { kind: 'debuff', key: 'vulnerable', value: 2 },
+      { kind: 'damage', value: 4 },
+      { kind: 'debuff', key: 'vulnerable', value: 1 },
     ],
     keywords: ['vulnerable'],
     pool: 'starter',
@@ -102,11 +102,11 @@ export const STARTER_CARDS: readonly CardDef[] = [
   card({
     id: 'iron_wall',
     name: '铁壁',
-    desc: '获得9点护甲。',
+    desc: '获得10点护甲。',
     type: 'skill',
     cost: 2,
     target: 'self',
-    effects: [{ kind: 'block', value: 9 }],
+    effects: [{ kind: 'block', value: 10 }],
     pool: 'starter',
   }),
   card({
@@ -137,7 +137,7 @@ export const STARTER_CARDS: readonly CardDef[] = [
     name: '战术',
     desc: '抽2张牌。',
     type: 'skill',
-    cost: 1,
+    cost: 0,
     target: 'none',
     effects: [{ kind: 'draw', value: 2 }],
     pool: 'starter',

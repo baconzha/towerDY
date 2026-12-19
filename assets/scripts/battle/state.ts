@@ -1,5 +1,5 @@
 // 战斗状态机（CD-02）：PlayerTurn / EnemyTurn / Win / Lose
-// 时序严格按 GD-02 §2：玩家回合 P1 清甲(第 1 回合跳过) → P2 中毒 → P3 普攻 → P4 能量 → P5 抽牌
+// 时序严格按 GD-02 §2 + 审核 M-03：玩家回合 P1 清甲(首回合按 firstTurnKeepBlock 跳过) → P2 中毒 → P3 普攻 → P4 能量 → P5 抽牌
 // 约定：*InPlace 方法原地修改状态，纯函数入口负责 clone，保证 resolve() 仍为纯函数
 
 import { initialCursor, pickIndex } from '../core/rng';
@@ -7,10 +7,11 @@ import type { ContentPack } from '../data/index';
 import type { IntentDef } from '../data/enemies';
 import { createDeck, discardHand, drawCards, shuffleDrawPileInPlace } from './deck';
 import { applyPureDamageInPlace, checkBattleEnd, dealDamageInPlace } from './damage';
+import type { HookBus } from './hooks';
 import { refreshIntentInPlace } from './intent';
 import { pushLog } from './log';
 import { withRng } from './rand';
-import { addStatus, calcDamage, tickPoison, tickTemporaryStatuses } from './status';
+import { addStatus, calcDamage, tickPoison, tickTemporaryStatuses, type StatusKey } from './status';
 import { aliveEnemies, isAlive, type BattleState, type EnemyState, type PlayerState } from './types';
 
 export interface CreateBattleInput {
@@ -47,6 +48,7 @@ export function cloneBattleState(state: BattleState): BattleState {
     player: {
       ...state.player,
       statuses: { ...state.player.statuses },
+      powers: state.player.powers.map((power) => ({ ...power })),
     },
     enemies: state.enemies.map((enemy) => ({ ...enemy, statuses: { ...enemy.statuses }, intent: { ...enemy.intent } })),
     deck: {
@@ -61,7 +63,7 @@ export function cloneBattleState(state: BattleState): BattleState {
   };
 }
 
-export function createBattle(input: CreateBattleInput, content: ContentPack): BattleState {
+export function createBattle(input: CreateBattleInput, content: ContentPack, hooks?: HookBus): BattleState {
   const playerDef = content.player;
   const player: PlayerState = {
     id: 'player',
@@ -72,6 +74,7 @@ export function createBattle(input: CreateBattleInput, content: ContentPack): Ba
     statuses: {},
     energy: 0,
     maxEnergy: playerDef.energyPerTurn,
+    powers: [],
   };
   const seed = input.seed >>> 0;
   const state: BattleState = {
@@ -94,10 +97,11 @@ export function createBattle(input: CreateBattleInput, content: ContentPack): Ba
   };
   state.enemies = createEnemyStates(input.enemyIds ?? defaultEnemyIds(content), content);
   pushLog(state, { turn: 0, kind: 'battleStart', note: `seed=${seed}` });
+  hooks?.emit({ hook: 'onBattleStart', turn: 0 });
   // BattleStart 顺序：onBattleStart → 洗牌 → 揭示意图 → PlayerTurn（GD-02 §9）
   shuffleDrawPileInPlace(state);
   for (const enemy of state.enemies) refreshIntentInPlace(state, enemy, content);
-  beginPlayerTurnInPlace(state, content);
+  beginPlayerTurnInPlace(state, content, hooks);
   return state;
 }
 
@@ -118,29 +122,30 @@ function selectAutoAttackTarget(state: BattleState, rule: ContentPack['player'][
 }
 
 // 自动普攻：不占手牌、不耗能量、不受卡牌 cost 约束，但受力量/易伤/虚弱影响（§3.3 / GD-02 §3）
-export function autoAttackInPlace(state: BattleState, content: ContentPack): void {
+export function autoAttackInPlace(state: BattleState, content: ContentPack, hooks?: HookBus): void {
   const def = content.player;
   const hits = Math.max(0, Math.floor(def.autoAttackHits));
   for (let hit = 0; hit < hits; hit++) {
     const target = selectAutoAttackTarget(state, def.targetRule);
     if (!target) break;
     const damage = calcDamage({ base: def.baseAttack, attacker: state.player.statuses, defender: target.statuses });
-    dealDamageInPlace(state, target, damage, 'autoAttack');
+    dealDamageInPlace(state, target, damage, 'autoAttack', { hooks, attacker: state.player });
     state.stats.autoAttacks += 1;
   }
-  checkBattleEnd(state);
+  checkBattleEnd(state, hooks);
 }
 
-// 玩家回合开始：P1 清甲 → P2 中毒 → P3 普攻 → P4 能量 → P5 抽牌（P6 回合开始类遗物 MVP 不开放）
-export function beginPlayerTurnInPlace(state: BattleState, content: ContentPack): void {
+// 玩家回合开始：P1 清甲 → P2 中毒 → P3 普攻 → P4 能量 → P5 抽牌（P6 = power 持续 buff）
+export function beginPlayerTurnInPlace(state: BattleState, content: ContentPack, hooks?: HookBus): void {
   if (state.phase !== 'EnemyTurn') return;
   state.turn += 1;
   state.stats.turnsPlayed = state.turn;
   state.phase = 'PlayerTurn';
   pushLog(state, { turn: state.turn, kind: 'turnStart', actor: 'player' });
 
-  // P1：第 1 个玩家回合跳过清甲，保留 onBattleStart 给的护甲
-  if (content.player.blockDecay === 'turnStart' && state.turn > 1) state.player.block = 0;
+  // P1：首回合是否保留护甲由表字段决定，不在代码里写死（M-03）
+  const keepFirstBlock = content.player.firstTurnKeepBlock && state.turn === 1;
+  if (content.player.blockDecay === 'turnStart' && !keepFirstBlock) state.player.block = 0;
 
   // P2：中毒无视护甲，可致死；致死则不进入普攻
   const poison = tickPoison(state.player.statuses);
@@ -161,9 +166,14 @@ export function beginPlayerTurnInPlace(state: BattleState, content: ContentPack)
     }
   }
 
+  // power 持续 buff：玩家回合开始各结算 1 次（M-11），放在普攻前让力量先生效
+  for (const power of state.player.powers) {
+    state.player.statuses = addStatus(state.player.statuses, power.key as StatusKey, power.value);
+  }
+
   // P3：自动普攻；敌人全灭则直接 Win，跳过 P4–P6
-  autoAttackInPlace(state, content);
-  if (isBattleOver(state)) return;
+  autoAttackInPlace(state, content, hooks);
+  if (state.phase === 'Win' || state.phase === 'Lose') return;
 
   // P4：能量重置，不结转
   state.player.energy = content.player.energyPerTurn;
@@ -172,16 +182,17 @@ export function beginPlayerTurnInPlace(state: BattleState, content: ContentPack)
 }
 
 // 玩家回合结束：E1 手牌进弃牌堆 → E2 onTurnEnd → E3 易伤/虚弱 -1 → E4 转敌人回合
-export function endPlayerTurnInPlace(state: BattleState, content: ContentPack): void {
+export function endPlayerTurnInPlace(state: BattleState, content: ContentPack, hooks?: HookBus): void {
   if (state.phase !== 'PlayerTurn') return;
   discardHand(state);
   pushLog(state, { turn: state.turn, kind: 'turnEnd', actor: 'player' });
+  hooks?.emit({ hook: 'onTurnEnd', turn: state.turn });
   state.player.statuses = tickTemporaryStatuses(state.player.statuses);
   if (content.player.blockDecay === 'turnEnd') state.player.block = 0;
   state.phase = 'EnemyTurn';
 }
 
-function executeEnemyIntentInPlace(state: BattleState, enemy: EnemyState): void {
+function executeEnemyIntentInPlace(state: BattleState, enemy: EnemyState, hooks?: HookBus): void {
   const intent = enemy.intent;
   if (intent.type === 'charge' || intent.type === 'special') {
     // 不做假实现：这两类由 CD-06（charge）/ CD-08（special）接入
@@ -202,7 +213,7 @@ function executeEnemyIntentInPlace(state: BattleState, enemy: EnemyState): void 
         attacker: enemy.statuses,
         defender: state.player.statuses,
       });
-      dealDamageInPlace(state, state.player, damage, 'enemy');
+      dealDamageInPlace(state, state.player, damage, 'enemy', { hooks, attacker: enemy });
       if (!isAlive(state.player)) return;
     }
   }
@@ -225,7 +236,7 @@ function executeEnemyIntentInPlace(state: BattleState, enemy: EnemyState): void 
 }
 
 // 敌人回合：逐敌人 F1 清甲 → F2 中毒 → F3 执行已展示意图 → F4 层数-1 + 揭示下一意图
-export function runEnemyTurnInPlace(state: BattleState, content: ContentPack): void {
+export function runEnemyTurnInPlace(state: BattleState, content: ContentPack, hooks?: HookBus): void {
   if (state.phase !== 'EnemyTurn') return;
   for (const enemy of state.enemies) {
     if (!isAlive(enemy)) continue;
@@ -237,7 +248,7 @@ export function runEnemyTurnInPlace(state: BattleState, content: ContentPack): v
       pushLog(state, { turn: state.turn, kind: 'damage', target: enemy.id, value: poison.damage, note: 'poison' });
       if (!isAlive(enemy)) continue;
     }
-    executeEnemyIntentInPlace(state, enemy);
+    executeEnemyIntentInPlace(state, enemy, hooks);
     if (!isAlive(state.player)) {
       state.phase = 'Lose';
       pushLog(state, { turn: state.turn, kind: 'battleEnd', note: 'lose' });
@@ -247,30 +258,30 @@ export function runEnemyTurnInPlace(state: BattleState, content: ContentPack): v
     refreshIntentInPlace(state, enemy, content);
   }
   if (aliveEnemies(state).length === 0) {
-    checkBattleEnd(state);
+    checkBattleEnd(state, hooks);
     return;
   }
-  beginPlayerTurnInPlace(state, content);
+  beginPlayerTurnInPlace(state, content, hooks);
 }
 
 // 纯函数入口：复制后推进一整回合
-export function endTurn(state: BattleState, content: ContentPack): BattleState {
+export function endTurn(state: BattleState, content: ContentPack, hooks?: HookBus): BattleState {
   const next = cloneBattleState(state);
-  endPlayerTurnInPlace(next, content);
-  runEnemyTurnInPlace(next, content);
+  endPlayerTurnInPlace(next, content, hooks);
+  runEnemyTurnInPlace(next, content, hooks);
   return next;
 }
 
 // 纯函数入口：只推进到敌人回合，供动画分步播放（UI 不持有状态）
-export function endPlayerTurn(state: BattleState, content: ContentPack): BattleState {
+export function endPlayerTurn(state: BattleState, content: ContentPack, hooks?: HookBus): BattleState {
   const next = cloneBattleState(state);
-  endPlayerTurnInPlace(next, content);
+  endPlayerTurnInPlace(next, content, hooks);
   return next;
 }
 
-export function runEnemyTurn(state: BattleState, content: ContentPack): BattleState {
+export function runEnemyTurn(state: BattleState, content: ContentPack, hooks?: HookBus): BattleState {
   const next = cloneBattleState(state);
-  runEnemyTurnInPlace(next, content);
+  runEnemyTurnInPlace(next, content, hooks);
   return next;
 }
 

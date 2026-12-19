@@ -16,6 +16,8 @@ export interface PlayerDef {
   autoAttackHits: number;
   targetRule: TargetRule;
   blockDecay: BlockDecay;
+  // 首个玩家回合是否保留护甲（M-03：禁止在代码里写死"第 1 回合跳过"）
+  firstTurnKeepBlock: boolean;
 }
 
 export const PLAYER: PlayerDef = {
@@ -28,6 +30,7 @@ export const PLAYER: PlayerDef = {
   autoAttackHits: 1,
   targetRule: 'front',
   blockDecay: 'turnStart',
+  firstTurnKeepBlock: true,
 };
 
 export const PLAYER_FIELDS: readonly string[] = [
@@ -40,6 +43,7 @@ export const PLAYER_FIELDS: readonly string[] = [
   'autoAttackHits',
   'targetRule',
   'blockDecay',
+  'firstTurnKeepBlock',
 ];
 
 export const TARGET_RULES: readonly TargetRule[] = ['front', 'lowestHp', 'random'];

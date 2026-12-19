@@ -33,6 +33,8 @@ export interface CombatantState {
 export interface PlayerState extends CombatantState {
   energy: number;
   maxEnergy: number;
+  // power 牌的持续 buff：单条 buff 表达，回合开始各结算 1 次（M-11，不加数据字段）
+  powers: Array<{ key: string; value: number }>;
 }
 
 export interface EnemyState extends CombatantState {
