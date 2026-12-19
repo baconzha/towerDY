@@ -2,7 +2,8 @@
 // 用法：npm run lint:data [-- --json]；有非法项时退出码 1
 // RV-03 用它复核 GD/GC 交付的表；遗物 hook 白名单（CD-11 / GC-02）也走这里
 
-import { HOOK_WHITELIST } from '../../assets/scripts/battle/hooks';
+import { HOOK_WHITELIST, type HookName } from '../../assets/scripts/battle/hooks';
+import { BUFF_KEYS, DEBUFF_KEYS } from '../../assets/scripts/battle/status';
 import {
   CARD_FIELDS,
   CARD_POOLS,
@@ -13,6 +14,7 @@ import {
   EFFECT_KINDS,
   KEYWORDS,
   STARTER_DECK,
+  UPGRADE_FIELDS,
 } from '../../assets/scripts/data/cards';
 import { BLOCK_DECAYS, PLAYER, PLAYER_FIELDS, TARGET_RULES } from '../../assets/scripts/data/battle';
 import {
@@ -95,6 +97,9 @@ export function lintCards(input: unknown): Issue[] {
       issues.push({ where, message: 'effects 必须是非空数组' });
       return;
     }
+    lintDescNumbers(raw, where, issues);
+    lintKeywordsAgainstEffects(raw, where, issues);
+    if (raw.upgrade !== undefined) lintUpgrade(raw.upgrade as unknown, where, issues);
     raw.effects.forEach((effect, effectIndex) => {
       const effectWhere = `${where}.effects[${effectIndex}]`;
       if (!isObject(effect)) {
@@ -111,8 +116,9 @@ export function lintCards(input: unknown): Issue[] {
         }
       }
       if (effect.kind === 'buff' || effect.kind === 'debuff') {
-        if (typeof effect.key !== 'string' || KEYWORDS.indexOf(effect.key as never) < 0) {
-          issues.push({ where: effectWhere, message: `${effect.kind}.key 必须是 ${KEYWORDS.join('/')} 之一` });
+        const allowed = effect.kind === 'buff' ? BUFF_KEYS : DEBUFF_KEYS;
+        if (typeof effect.key !== 'string' || allowed.indexOf(effect.key as never) < 0) {
+          issues.push({ where: effectWhere, message: `${effect.kind}.key 必须是 ${allowed.join('/')} 之一（M-10）` });
         }
         if (!isInt(effect.value)) issues.push({ where: effectWhere, message: `${effect.kind}.value 必须是整数` });
       }
@@ -127,6 +133,85 @@ export function lintCards(input: unknown): Issue[] {
     });
   });
   return issues;
+}
+
+// desc 里的每个数字都必须能在 effects 中找到（审核裁定：设为 error）
+function effectNumbers(effects: unknown): Set<number> {
+  const numbers = new Set<number>();
+  if (!Array.isArray(effects)) return numbers;
+  for (const effect of effects) {
+    if (!isObject(effect)) continue;
+    for (const key of ['value', 'hit', 'statusValue']) {
+      const value = effect[key];
+      if (typeof value === 'number') numbers.add(value);
+    }
+  }
+  return numbers;
+}
+
+function lintDescNumbers(raw: Record<string, unknown>, where: string, issues: Issue[]): void {
+  if (typeof raw.desc !== 'string') return;
+  const allowed = effectNumbers(raw.effects);
+  for (const match of raw.desc.match(/\d+/g) ?? []) {
+    const value = Number(match);
+    if (!allowed.has(value)) {
+      issues.push({ where, message: `desc 中的数字 ${value} 未出现在 effects 中（M-09 防漂移）` });
+    }
+  }
+}
+
+// keywords 仅展示，但每个词必须出现在 effects 的 buff/debuff key 中（M-09）
+function lintKeywordsAgainstEffects(raw: Record<string, unknown>, where: string, issues: Issue[]): void {
+  if (!Array.isArray(raw.keywords) || !Array.isArray(raw.effects)) return;
+  const keys = new Set<string>();
+  for (const effect of raw.effects) {
+    if (isObject(effect) && (effect.kind === 'buff' || effect.kind === 'debuff') && typeof effect.key === 'string') {
+      keys.add(effect.key);
+    }
+  }
+  for (const keyword of raw.keywords) {
+    if (typeof keyword === 'string' && !keys.has(keyword)) {
+      issues.push({ where, message: `keyword "${keyword}" 未出现在 effects 的 buff/debuff 中` });
+    }
+  }
+}
+
+// upgrade 内嵌字段（M-12）：只允许 4 个字段，数值区间与 effects 形状同卡表
+function lintUpgrade(upgrade: unknown, where: string, issues: Issue[]): void {
+  if (!isObject(upgrade)) {
+    issues.push({ where, message: 'upgrade 必须是对象' });
+    return;
+  }
+  checkFields(upgrade, UPGRADE_FIELDS, `${where}.upgrade`, issues);
+  if (upgrade.cost !== undefined && (!isInt(upgrade.cost) || upgrade.cost < 0 || upgrade.cost > 3)) {
+    issues.push({ where: `${where}.upgrade`, message: 'upgrade.cost 必须是 0–3 整数' });
+  }
+  if (upgrade.exhaust !== undefined && typeof upgrade.exhaust !== 'boolean') {
+    issues.push({ where: `${where}.upgrade`, message: 'upgrade.exhaust 必须是 boolean' });
+  }
+  if (upgrade.desc !== undefined && (typeof upgrade.desc !== 'string' || upgrade.desc.length > 28)) {
+    issues.push({ where: `${where}.upgrade`, message: 'upgrade.desc 必须 ≤28 字' });
+  }
+  if (upgrade.effects !== undefined) {
+    if (!Array.isArray(upgrade.effects) || upgrade.effects.length === 0) {
+      issues.push({ where: `${where}.upgrade`, message: 'upgrade.effects 必须是非空数组' });
+      return;
+    }
+    for (const effect of upgrade.effects) {
+      if (isObject(effect) && typeof effect.kind === 'string' && EFFECT_KINDS.indexOf(effect.kind as never) < 0) {
+        issues.push({ where: `${where}.upgrade`, message: `upgrade.effects 含未登记 kind: ${effect.kind}` });
+      }
+    }
+    if (typeof upgrade.desc === 'string') {
+      const allowed = new Set<number>();
+      for (const number of effectNumbers(upgrade.effects)) allowed.add(number);
+      for (const match of upgrade.desc.match(/\d+/g) ?? []) {
+        if (!allowed.has(Number(match))) {
+          issues.push({ where: `${where}.upgrade`, message: `upgrade.desc 中的数字 ${match} 未出现在 upgrade.effects 中` });
+        }
+      }
+    }
+  }
 }
 
 export function lintPlayer(input: unknown): Issue[] {
@@ -245,6 +330,34 @@ export function lintRelicHooks(hooks: readonly unknown[]): Issue[] {
   for (const hook of hooks) {
     if (typeof hook !== 'string' || HOOK_WHITELIST.indexOf(hook as never) < 0) {
       issues.push({ where: 'relic.hooks', message: `hook 不在白名单内: ${String(hook)}` });
+    }
+  }
+  return issues;
+}
+
+export interface RelicLike {
+  id: string;
+  hooks: Array<{ hook: string; order: number }>;
+}
+
+// 遗物表契约（M-07）：hook 必须在白名单内；同一 hook 内 order 唯一，按 order 串行执行
+export function lintRelicTable(relics: readonly RelicLike[]): Issue[] {
+  const issues: Issue[] = [];
+  const seen = new Set<string>();
+  for (const relic of relics) {
+    if (!relic.id) issues.push({ where: 'relic.id', message: '遗物 id 不能为空' });
+    const hookKeys = new Set<string>();
+    for (const entry of relic.hooks ?? []) {
+      if (HOOK_WHITELIST.indexOf(entry.hook as HookName) < 0) {
+        issues.push({ where: relic.id, message: `hook 不在白名单内: ${entry.hook}` });
+        continue;
+      }
+      const key = `${relic.id}:${entry.hook}:${entry.order}`;
+      if (hookKeys.has(`${entry.hook}:${entry.order}`) || seen.has(key)) {
+        issues.push({ where: relic.id, message: `同一 hook 内 order 重复: ${entry.hook}#${entry.order}（M-07）` });
+      }
+      hookKeys.add(`${entry.hook}:${entry.order}`);
+      seen.add(key);
     }
   }
   return issues;

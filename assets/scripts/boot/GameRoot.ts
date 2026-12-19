@@ -3,6 +3,7 @@
 // 说明：Cocos Creator 不可用环境下本文件未做引擎内验证（见 B1 阻塞点）
 
 import { _decorator, Component, Game, game, ResolutionPolicy, view } from 'cc';
+import { DATA_VERSION } from '../data/index';
 import { sceneFlow } from '../core/flow';
 import { installProbe, setProbePaused, setProbeScene, tickProbe } from '../core/probe';
 
@@ -16,7 +17,7 @@ export class GameRoot extends Component {
     // 竖屏 720×1280：宽度固定，保证 720 宽下卡牌描述 2 行不溢出
     view.setDesignResolutionSize(720, 1280, ResolutionPolicy.FIXED_WIDTH);
     setProbeScene(sceneFlow.scene);
-    installProbe(() => null);
+    installProbe(() => null, DATA_VERSION);
     game.on(Game.EVENT_HIDE, this.handleHide, this);
     game.on(Game.EVENT_SHOW, this.handleShow, this);
   }

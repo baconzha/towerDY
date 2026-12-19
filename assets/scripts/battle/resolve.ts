@@ -5,7 +5,7 @@ import type { ContentPack } from '../data/index';
 import type { CardDef, Effect } from '../data/cards';
 import { drawCards, removeFromHand, spendEnergy } from './deck';
 import { checkBattleEnd, dealDamageInPlace } from './damage';
-import type { HookBus } from './hooks';
+import { getBattleHooks } from './session';
 import { pushLog } from './log';
 import { cloneBattleState, endPlayerTurnInPlace, runEnemyTurnInPlace } from './state';
 import { addStatus, calcDamage, DEBUFF_KEYS, STATUS_KEYS, type StatusKey } from './status';
@@ -83,7 +83,7 @@ function applyEffectInPlace(
   effect: Effect,
   targetId: string | undefined,
   content: ContentPack,
-  hooks?: HookBus,
+  hooks: ReturnType<typeof getBattleHooks> = getBattleHooks(),
 ): void {
   switch (effect.kind) {
     case 'damage': {
@@ -142,8 +142,8 @@ function playCardInPlace(
   state: BattleState,
   play: { cardId: string; handIndex?: number; targetId?: string; upgraded?: boolean },
   content: ContentPack,
-  hooks?: HookBus,
 ): void {
+  const hooks = getBattleHooks();
   const card = content.cards[play.cardId];
   const handIndex = findHandIndex(state, play);
   if (!card || handIndex < 0) return;
@@ -176,28 +176,28 @@ function playCardInPlace(
   hooks?.emit({ hook: 'onCardPlay', turn: state.turn, actorId: state.player.id, cardId: card.id });
 }
 
-export function resolve(state: BattleState, play: BattlePlay, content: ContentPack, hooks?: HookBus): BattleState {
+export function resolve(state: BattleState, play: BattlePlay, content: ContentPack): BattleState {
   const check = validatePlay(state, play, content);
   if (!check.ok) return state;
   const next = cloneBattleState(state);
   if (play.kind === 'playCard') {
-    playCardInPlace(next, play, content, hooks);
+    playCardInPlace(next, play, content);
     return next;
   }
-  endPlayerTurnInPlace(next, content, hooks);
-  runEnemyTurnInPlace(next, content, hooks);
+  endPlayerTurnInPlace(next, content);
+  runEnemyTurnInPlace(next, content);
   return next;
 }
 
 // 单步推进（动画可跳过用）：只结束玩家回合，不跑敌人回合
-export function resolveEndPlayerTurn(state: BattleState, content: ContentPack, hooks?: HookBus): BattleState {
+export function resolveEndPlayerTurn(state: BattleState, content: ContentPack): BattleState {
   const next = cloneBattleState(state);
-  endPlayerTurnInPlace(next, content, hooks);
+  endPlayerTurnInPlace(next, content);
   return next;
 }
 
-export function resolveEnemyTurn(state: BattleState, content: ContentPack, hooks?: HookBus): BattleState {
+export function resolveEnemyTurn(state: BattleState, content: ContentPack): BattleState {
   const next = cloneBattleState(state);
-  runEnemyTurnInPlace(next, content, hooks);
+  runEnemyTurnInPlace(next, content);
   return next;
 }

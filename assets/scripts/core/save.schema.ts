@@ -1,15 +1,30 @@
-// 存档 schema（CD-04 只定义不实现；字段与迁移规则 D15 冻结）
-// 硬要求：必须有 version / seed / replay 三样，否则无法复现坏档
+// 存档 schema（CD-04 只定义不实现；D15 冻结）
+// 硬要求：version / seed / replay 三样齐全，否则坏档无法复现
+// M-26：replay = { seed, streams, cursors, actions[] }（不再与 streams 双写冲突）
+// M-06：跨战斗标记统一命名 run.flags，不进永久存档
 
 export const SAVE_KEY = 'tower_save_v1';
 export const SAVE_VERSION = 1;
 
-// 出牌序列一步：回放 = seed + replay，二者必须能完整重演一局
-export interface ReplayStep {
+export const RNG_STREAM_KEYS = ['battle', 'reward', 'map', 'shop', 'event'] as const;
+
+export type StreamSeeds = Record<(typeof RNG_STREAM_KEYS)[number], number>;
+export type StreamCursors = Record<(typeof RNG_STREAM_KEYS)[number], number>;
+
+// 出牌序列一步：回放 = seed + streams + cursors + actions
+export interface ReplayAction {
   turn: number;
   kind: 'playCard' | 'endTurn';
   cardId?: string;
   targetId?: string;
+  upgraded?: boolean;
+}
+
+export interface ReplayData {
+  seed: number;
+  streams: StreamSeeds;
+  cursors: StreamCursors;
+  actions: ReplayAction[];
 }
 
 export interface RunSave {
@@ -21,7 +36,9 @@ export interface RunSave {
   gold: number;
   deck: string[];
   relics: string[];
-  replay: ReplayStep[];
+  // 跨战斗标记（onBattleWin 写入），本局有效；meta 永久解锁另存 unlocks
+  flags: Record<string, number>;
+  replay: ReplayData;
 }
 
 export interface SettingsSave {
@@ -39,7 +56,7 @@ export interface UnlockSave {
 export interface SaveV1 {
   version: 1;
   seed: number;
-  replay: ReplayStep[];
+  replay: ReplayData;
   run: RunSave | null;
   settings: SettingsSave;
   unlocks: UnlockSave;
@@ -57,10 +74,20 @@ export interface MigrationStep {
 // 迁移骨架：1 是首版，暂无历史档；新增版本时在此追加，不允许原地改旧 step
 export const MIGRATIONS: readonly MigrationStep[] = [];
 
+function isReplayData(value: unknown): value is ReplayData {
+  if (typeof value !== 'object' || value === null) return false;
+  const replay = value as Record<string, unknown>;
+  if (typeof replay.seed !== 'number' || !Array.isArray(replay.actions)) return false;
+  const streams = replay.streams as Record<string, unknown> | undefined;
+  const cursors = replay.cursors as Record<string, unknown> | undefined;
+  if (!streams || !cursors) return false;
+  return RNG_STREAM_KEYS.every((key) => typeof streams[key] === 'number' && typeof cursors[key] === 'number');
+}
+
 export function isSaveV1(data: unknown): data is SaveV1 {
   if (typeof data !== 'object' || data === null) return false;
   const value = data as Record<string, unknown>;
-  return value.version === SAVE_VERSION && typeof value.seed === 'number' && Array.isArray(value.replay);
+  return value.version === SAVE_VERSION && typeof value.seed === 'number' && isReplayData(value.replay);
 }
 
 export function needsMigration(version: number): boolean {

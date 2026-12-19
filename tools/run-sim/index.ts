@@ -43,6 +43,7 @@ export interface SimReport {
     seed: number;
     runs: number;
     policy: PolicyName;
+    build: string;
     generatedAt: string;
   };
   runs: RunResult[];
@@ -137,6 +138,7 @@ export function simulate(
   policy: PolicyName,
   content: ContentPack = CONTENT,
   enemyIds?: readonly string[],
+  build = '',
 ): SimReport {
   const results: RunResult[] = [];
   for (let i = 0; i < runs; i++) {
@@ -157,6 +159,7 @@ export function simulate(
       seed: baseSeed,
       runs,
       policy,
+      build,
       generatedAt: new Date().toISOString(),
     },
     runs: results,
@@ -187,6 +190,7 @@ function main(): void {
   const runs = Number(readArg(argv, 'runs', '100'));
   const policy = readArg(argv, 'policy', 'greedy') as PolicyName;
   const out = readArg(argv, 'out', '');
+  const build = readArg(argv, 'build', '');
   const enemiesArg = readArg(argv, 'enemies', '');
   const enemyIds = enemiesArg ? enemiesArg.split(',').map((id) => id.trim()).filter((id) => id.length > 0) : undefined;
   if (!Number.isFinite(seed) || !Number.isFinite(runs) || runs <= 0) {
@@ -199,7 +203,8 @@ function main(): void {
     process.exitCode = 2;
     return;
   }
-  const report = simulate(seed, Math.floor(runs), policy, CONTENT, enemyIds);
+  // --build 标记用于按 GD-10 六套 Build 分组统计（D18 前接入正式 Build 判定）
+  const report = simulate(seed, Math.floor(runs), policy, CONTENT, enemyIds, build);
   const json = JSON.stringify(report, null, 2);
   if (out) {
     mkdirSync(dirname(out) || '.', { recursive: true });
@@ -207,7 +212,8 @@ function main(): void {
     const s = report.summary;
     console.log(
       `runs=${report.meta.runs} seed=${seed} policy=${policy} win=${s.wins} lose=${s.losses} ` +
-        `timeout=${s.timeouts} winRate=${(s.winRate * 100).toFixed(1)}% avgTurns=${s.avgTurns.toFixed(1)} digest=${s.digest}`,
+        `timeout=${s.timeouts} winRate=${(s.winRate * 100).toFixed(1)}% avgTurns=${s.avgTurns.toFixed(1)}` +
+        ` build=${build || '-'} digest=${s.digest}`,
     );
     return;
   }

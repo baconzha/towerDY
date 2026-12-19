@@ -43,6 +43,8 @@ export interface EnemyState extends CombatantState {
   intent: IntentDef;
   // loop 模式下一个循环位；weighted 模式不使用
   intentIndex: number;
+  // charge 已执行、当前展示的是强化招预告；该招打完后游标跳过它（审核 charge 四条语义）
+  chargedFinisher: boolean;
 }
 
 export type BattleLogKind =

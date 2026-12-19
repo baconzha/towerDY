@@ -3,7 +3,22 @@
 
 import type { BattleState } from '../battle/types';
 
-export const PROBE_VERSION = 'b1.0.0';
+export const PROBE_VERSION = 'b1.1.0';
+// HUD 契约字段冻结（审核 D12 前冻结快照字段）：改动需走变更单
+export const SNAPSHOT_FIELDS: readonly string[] = ['version', 'dataVersion', 'tick', 'scene', 'paused', 'battle'];
+export const BATTLE_SNAPSHOT_FIELDS: readonly string[] = [
+  'seed',
+  'phase',
+  'turn',
+  'player',
+  'enemies',
+  'hand',
+  'drawCount',
+  'discardCount',
+  'exhaustCount',
+  'cardsPlayed',
+  'autoAttacks',
+];
 
 export interface BattleSnapshot {
   seed: number;
@@ -27,6 +42,7 @@ export interface BattleSnapshot {
 
 export interface TwSnapshot {
   version: string;
+  dataVersion: string;
   tick: number;
   scene: string;
   paused: boolean;
@@ -35,6 +51,7 @@ export interface TwSnapshot {
 
 export interface TwProbe {
   readonly version: string;
+  readonly dataVersion: string;
   readonly tick: number;
   readonly scene: string;
   snapshot(): TwSnapshot;
@@ -44,6 +61,7 @@ let tick = 0;
 let sceneName = 'Boot';
 let paused = false;
 let readBattle: () => BattleSnapshot | null = () => null;
+let dataVersion = '';
 let installed = false;
 
 export function toBattleSnapshot(state: BattleState, content: { cards: Record<string, { cost: number }> }): BattleSnapshot {
@@ -79,12 +97,16 @@ export function toBattleSnapshot(state: BattleState, content: { cards: Record<st
   };
 }
 
-export function installProbe(source: () => BattleSnapshot | null): void {
+export function installProbe(source: () => BattleSnapshot | null, version = ''): void {
   readBattle = source;
+  dataVersion = version;
   if (installed) return;
   const probe: TwProbe = Object.freeze({
     get version(): string {
       return PROBE_VERSION;
+    },
+    get dataVersion(): string {
+      return dataVersion;
     },
     get tick(): number {
       return tick;
@@ -95,6 +117,7 @@ export function installProbe(source: () => BattleSnapshot | null): void {
     snapshot(): TwSnapshot {
       return {
         version: PROBE_VERSION,
+        dataVersion,
         tick,
         scene: sceneName,
         paused,

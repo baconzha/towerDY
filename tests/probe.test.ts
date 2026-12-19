@@ -42,8 +42,10 @@ test('探针快照带场景与暂停状态，且不暴露改状态方法', () =>
   assert.equal(snapshot.scene, 'Battle');
   assert.equal(snapshot.paused, true);
   assert.equal(snapshot.battle, null);
+  // HUD 快照字段冻结（审核 D12 前冻结）
   const keys = Object.keys(probe());
-  assert.deepEqual(keys.sort(), ['scene', 'snapshot', 'tick', 'version']);
+  assert.deepEqual(keys.sort(), ['dataVersion', 'scene', 'snapshot', 'tick', 'version']);
+  assert.deepEqual(Object.keys(snapshot).sort(), ['battle', 'dataVersion', 'paused', 'scene', 'tick', 'version']);
   setProbePaused(false);
   setProbeScene('Boot');
 });

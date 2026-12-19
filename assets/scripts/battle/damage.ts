@@ -34,8 +34,8 @@ export function dealDamageInPlace(
   options: DamageOptions = {},
 ): number {
   let absorb = absorbDamage(target.block, target.hp, damage);
-  // 门槛 = 预判 hpLoss>0；被甲完全吸收不触发 onHurt
-  if (absorb.hpLoss > 0 && options.hooks) {
+  // onHurt 只属于玩家受伤（§3.3 hook 语义）；门槛 = 预判 hpLoss>0，被甲完全吸收不触发
+  if (absorb.hpLost > 0 && options.hooks && isPlayerUnit(state, target)) {
     const patch = options.hooks.emit({
       hook: 'onHurt',
       turn: state.turn,
@@ -44,7 +44,7 @@ export function dealDamageInPlace(
       cardId: options.cardId,
       damage,
       blocked: absorb.blocked,
-      hpLoss: absorb.hpLoss,
+      hpLoss: absorb.hpLost,
     });
     if (patch.damageMultiplier !== 1 || patch.damageDelta !== 0) {
       const adjusted = Math.max(0, Math.floor(damage * patch.damageMultiplier + patch.damageDelta));
@@ -52,8 +52,8 @@ export function dealDamageInPlace(
     }
   }
   target.block -= absorb.blocked;
-  target.hp -= absorb.hpLoss;
-  recordLoss(state, target, absorb.hpLoss);
+  target.hp -= absorb.hpLost;
+  recordLoss(state, target, absorb.hpLost);
   pushLog(state, {
     turn: state.turn,
     kind: source === 'autoAttack' ? 'autoAttack' : 'damage',
@@ -65,7 +65,7 @@ export function dealDamageInPlace(
 
   // 荆棘：同一时机按预判触发、走常规伤害公式吃护甲；反杀不取消敌人已宣布的攻击（M-05/M-10）
   const thorns = getStatus(target.statuses, 'thorns');
-  if (absorb.hpLoss > 0 && thorns > 0 && options.allowThorns !== false && options.attacker) {
+  if (absorb.hpLost > 0 && thorns > 0 && options.allowThorns !== false && options.attacker) {
     const attacker = options.attacker;
     if (isAlive(attacker) && attacker.id !== target.id) {
       const reflect = absorbDamage(attacker.block, attacker.hp, thorns);
@@ -88,7 +88,7 @@ export function dealDamageInPlace(
   if (!isAlive(target)) {
     options.hooks?.emit({ hook: 'onKill', turn: state.turn, targetId: target.id, actorId: options.attacker?.id });
   }
-  return absorb.hpLoss;
+  return absorb.hpLost;
 }
 
 // 中毒等"无视护甲"的伤害：不走伤害公式，也不触发 onHurt（毒伤不吃易伤/力量）
