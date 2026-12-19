@@ -11,12 +11,12 @@ assets/scripts/
   battle/   types.ts（状态数据结构）· state.ts（状态机与回合时序）· deck.ts（牌堆/抽牌/能量）
             resolve.ts（出牌与结算纯函数）· status.ts（护甲与四关键词）· intent.ts（意图）
             damage.ts（伤害与胜负）· hooks.ts（8 hook 白名单）· log.ts · rand.ts
-  data/     cards.ts（契约 + 合并导出）· cards.starter.ts（GD-03 十张初始卡）
-            cards.pool.ts（GC-01 二十张池卡，待落表）· battle.ts（PlayerDef）
-            enemies.ts（GD-05 意图契约 + 8 只普通敌人）· index.ts（ContentPack）
+  data/     cards.ts（契约 + 合并导出 30 张）· cards.starter.ts（GD-03 十张初始卡）
+            cards.pool.ts（GC-01 二十张池卡，含 upgrade）· battle.ts（PlayerDef 定稿）
+            enemies.ts（GD-05 契约 + GC-03 数值：8 普通 / 3 精英 / 1 Boss）· index.ts（ContentPack）
   boot/     GameRoot.ts（Cocos 组件：分辨率 / 探针 / 切后台暂停）
 tools/      run-sim/（跑分 CLI）· lint-data/（表合法性校验）
-tests/      node:test 单测（54 条）
+tests/      node:test 单测（73 条）
 ```
 
 ## 命令

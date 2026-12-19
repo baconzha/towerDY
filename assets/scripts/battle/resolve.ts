@@ -8,7 +8,7 @@ import { checkBattleEnd, dealDamageInPlace } from './damage';
 import { getBattleHooks } from './session';
 import { pushLog } from './log';
 import { cloneBattleState, endPlayerTurnInPlace, runEnemyTurnInPlace } from './state';
-import { addStatus, calcDamage, DEBUFF_KEYS, STATUS_KEYS, type StatusKey } from './status';
+import { addStatus, BUFF_KEYS, calcDamage, DEBUFF_KEYS, type StatusKey } from './status';
 import { aliveEnemies, type BattleState, type CombatantState, type EnemyState } from './types';
 
 export type BattlePlay =
@@ -52,7 +52,7 @@ function targetEnemy(state: BattleState, targetId?: string): EnemyState | undefi
 }
 
 function effectKeyValid(effect: Effect): boolean {
-  if (effect.kind === 'buff') return STATUS_KEYS.indexOf(effect.key as StatusKey) >= 0;
+  if (effect.kind === 'buff') return BUFF_KEYS.indexOf(effect.key as StatusKey) >= 0;
   if (effect.kind === 'debuff') return DEBUFF_KEYS.indexOf(effect.key as StatusKey) >= 0;
   return true;
 }

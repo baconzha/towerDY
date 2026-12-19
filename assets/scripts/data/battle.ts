@@ -18,6 +18,8 @@ export interface PlayerDef {
   blockDecay: BlockDecay;
   // 首个玩家回合是否保留护甲（M-03：禁止在代码里写死"第 1 回合跳过"）
   firstTurnKeepBlock: boolean;
+  // 起始金币，GC-01a 定稿 50（GC-04 经济表引用）
+  startGold: number;
 }
 
 export const PLAYER: PlayerDef = {
@@ -31,6 +33,7 @@ export const PLAYER: PlayerDef = {
   targetRule: 'front',
   blockDecay: 'turnStart',
   firstTurnKeepBlock: true,
+  startGold: 50,
 };
 
 export const PLAYER_FIELDS: readonly string[] = [
@@ -44,6 +47,7 @@ export const PLAYER_FIELDS: readonly string[] = [
   'targetRule',
   'blockDecay',
   'firstTurnKeepBlock',
+  'startGold',
 ];
 
 export const TARGET_RULES: readonly TargetRule[] = ['front', 'lowestHp', 'random'];

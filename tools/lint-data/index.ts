@@ -20,6 +20,7 @@ import { BLOCK_DECAYS, PLAYER, PLAYER_FIELDS, TARGET_RULES } from '../../assets/
 import {
   ENEMIES,
   ENEMY_FIELDS,
+  ENEMY_MECHANICS,
   ENEMY_TIERS,
   INTENT_FIELDS,
   INTENT_TYPES,
@@ -226,6 +227,7 @@ export function lintPlayer(input: unknown): Issue[] {
     ['maxHandSize', 1, 20],
     ['baseAttack', 0, 99],
     ['autoAttackHits', 1, 10],
+    ['startGold', 0, 999],
   ];
   for (const [key, min, max] of ranged) {
     const value = input[key];
@@ -239,6 +241,9 @@ export function lintPlayer(input: unknown): Issue[] {
   if (typeof input.blockDecay !== 'string' || BLOCK_DECAYS.indexOf(input.blockDecay as never) < 0) {
     issues.push({ where: 'player', message: `blockDecay 必须是 ${BLOCK_DECAYS.join('/')}` });
   }
+  if (typeof input.firstTurnKeepBlock !== 'boolean') {
+    issues.push({ where: 'player', message: 'firstTurnKeepBlock 必须是 boolean（M-03）' });
+  }
   return issues;
 }
 
@@ -249,6 +254,11 @@ function lintIntents(def: EnemyDef, where: string, issues: Issue[]): void {
   }
   const ids = new Set<string>();
   for (const intent of def.intents) ids.add(intent.id);
+  // 被 charge.next 指向的意图不进加权池（weight 0 合法）
+  const chargeTargets = new Set<string>();
+  for (const intent of def.intents) {
+    if (intent.type === 'charge' && typeof intent.next === 'string') chargeTargets.add(intent.next);
+  }
   def.intents.forEach((intent: IntentDef, index) => {
     const intentWhere = `${where}.intents[${index}]`;
     checkFields(intent as unknown as Record<string, unknown>, INTENT_FIELDS, intentWhere, issues);
@@ -280,8 +290,11 @@ function lintIntents(def: EnemyDef, where: string, issues: Issue[]): void {
     if (intent.phase !== undefined && [1, 2, 3].indexOf(intent.phase) < 0) {
       issues.push({ where: intentWhere, message: 'phase 只能是 1/2/3' });
     }
-    if (def.pattern === 'weighted' && (!isInt(intent.weight) || intent.weight <= 0)) {
-      issues.push({ where: intentWhere, message: 'weighted 敌人的意图必须有正的 weight' });
+    if (def.pattern === 'weighted' && !isInt(intent.weight)) {
+      issues.push({ where: intentWhere, message: 'weighted 敌人的意图必须有 weight' });
+    }
+    if (def.pattern === 'weighted' && isInt(intent.weight) && intent.weight === 0 && !chargeTargets.has(intent.id)) {
+      issues.push({ where: intentWhere, message: 'weight 0 只允许被 charge.next 指向的意图（不进加权池）' });
     }
   });
   if (def.tier === 'boss' && def.pattern === 'weighted') {
@@ -314,6 +327,15 @@ export function lintEnemies(input: unknown): Issue[] {
     if (raw.pattern !== 'loop' && raw.pattern !== 'weighted') {
       issues.push({ where, message: "pattern 必须是 'loop' 或 'weighted'" });
       return;
+    }
+    if (raw.mechanic !== undefined && ENEMY_MECHANICS.indexOf(raw.mechanic as never) < 0) {
+      issues.push({ where, message: `mechanic 必须是 ${ENEMY_MECHANICS.join('/')}` });
+    }
+    if (raw.summonCap !== undefined && (!isInt(raw.summonCap) || raw.summonCap < 1 || raw.summonCap > 10)) {
+      issues.push({ where, message: 'summonCap 必须是 1–10 整数' });
+    }
+    if (raw.mechanic === 'summon' && raw.summonCap === undefined) {
+      issues.push({ where, message: 'summon 机制必须给 summonCap' });
     }
     if (!Array.isArray(raw.intents)) {
       issues.push({ where, message: 'intents 必须是数组' });

@@ -1,7 +1,8 @@
 // 测试夹具：允许用自定义表构造 ContentPack，便于把数值固定成断言可算的值
 
 import { createContent, type ContentPack } from '../../assets/scripts/data/index';
-import { STARTER_CARDS, STARTER_DECK } from '../../assets/scripts/data/cards.starter';
+import { STARTER_DECK } from '../../assets/scripts/data/cards.starter';
+import { CARDS } from '../../assets/scripts/data/cards';
 import { PLAYER, type PlayerDef } from '../../assets/scripts/data/battle';
 import { ENEMIES, type EnemyDef } from '../../assets/scripts/data/enemies';
 import type { CardDef } from '../../assets/scripts/data/cards';
@@ -28,7 +29,8 @@ const TANK: EnemyDef = {
 
 export function makeContent(options: FixtureOptions = {}): ContentPack {
   return createContent({
-    cards: options.cards ?? STARTER_CARDS,
+    // 默认带上池卡：内容层已合并 30 张，测试要能按 id 直接引用
+    cards: options.cards ?? CARDS,
     player: options.player ?? PLAYER,
     enemies: options.enemies ?? [...ENEMIES, TANK],
     starterDeck: options.starterDeck ?? STARTER_DECK,

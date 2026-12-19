@@ -1,21 +1,21 @@
-// GD-05 · 敌人与意图契约（候选，D8 随卡表冻结；errata E1）
-// 目标：B1 后续任务（CD-06 意图 AI / CD-08 精英 / CD-09 Boss）直接消费
-// 本批只落 8 只普通敌人；精英与 Boss 由 CD-08/CD-09 按 GD-05 §4/§5 接入
-// 数值为初值，GC-03 覆盖；文案与结构归 GD
+// GD-05 · 敌人与意图契约（D8 冻结）+ GC-03 数值定稿（D16）
+// 12 个敌人：8 普通 + 3 精英 + 1 Boss（三阶段）
+// 归属：结构/文案 GD，HP/伤害/护甲/层数/weight/summonCap GC
+// 精英与 Boss 的 special 结算（召唤 / 护盾加成 / 狂暴）归 CD-08/CD-09，本批只接入数据
 
 export type IntentType = 'attack' | 'multi' | 'defend' | 'buff' | 'debuff' | 'attack_debuff' | 'charge' | 'special';
 
-// 与 battle/status.ts 的 StatusKey 同集合；这里独立声明，避免 data 层反向依赖 battle 层
+// 与 battle/status.ts 的四关键词同集合；thorns 不在 MVP 数据里（GC G-E4）
 export type IntentStatusKey = 'strength' | 'vulnerable' | 'weak' | 'poison';
 
 export interface IntentDef {
   id: string; // <敌人短名>_<动作>
   type: IntentType;
-  value?: number; // 伤害 / 护甲 / 层数
-  hit?: number; // multi 专用，缺省 1
+  value?: number; // 伤害 / 护甲 / 层数 / 召唤物 HP
+  hit?: number; // multi 段数；special 召唤数量
   status?: IntentStatusKey; // buff / debuff / attack_debuff 专用
   statusValue?: number;
-  text: string; // HUD 文案，≤ 8 字
+  text: string; // HUD 文案，≤ 8 字（GD D20 冻结）
   weight?: number; // weighted 池用
   next?: string; // charge 专用：强化意图 id
   phase?: 1 | 2 | 3; // Boss 专用
@@ -44,6 +44,7 @@ export const INTENT_TYPES: readonly IntentType[] = [
 ];
 
 export const ENEMY_TIERS: readonly EnemyDef['tier'][] = ['normal', 'elite', 'boss'];
+export const ENEMY_MECHANICS: readonly NonNullable<EnemyDef['mechanic']>[] = ['summon', 'shield', 'rage'];
 export const ENEMY_FIELDS: readonly string[] = ['id', 'name', 'tier', 'hp', 'pattern', 'intents', 'mechanic', 'summonCap'];
 export const INTENT_FIELDS: readonly string[] = [
   'id',
@@ -59,6 +60,7 @@ export const INTENT_FIELDS: readonly string[] = [
 ];
 
 export const ENEMIES: readonly EnemyDef[] = [
+  // ---- 8 普通（GC-03 §2 定稿）----
   {
     id: 'rot_rat',
     name: '腐鼠',
@@ -86,7 +88,7 @@ export const ENEMIES: readonly EnemyDef[] = [
     id: 'stone_gargoyle',
     name: '石像鬼',
     tier: 'normal',
-    hp: 46,
+    hp: 42,
     pattern: 'weighted',
     intents: [
       { id: 'gar_harden', type: 'defend', value: 6, weight: 30, text: '硬化' },
@@ -109,7 +111,7 @@ export const ENEMIES: readonly EnemyDef[] = [
     id: 'ghoul',
     name: '食尸鬼',
     tier: 'normal',
-    hp: 44,
+    hp: 40,
     pattern: 'loop',
     intents: [
       { id: 'ghoul_feast', type: 'buff', status: 'strength', statusValue: 1, text: '啃食' },
@@ -142,12 +144,77 @@ export const ENEMIES: readonly EnemyDef[] = [
     id: 'rift_beast',
     name: '裂地兽',
     tier: 'normal',
-    hp: 50,
+    hp: 46,
     pattern: 'loop',
     intents: [
       { id: 'beast_swipe', type: 'attack', value: 10, text: '横扫' },
       { id: 'beast_charge', type: 'charge', value: 16, next: 'beast_quake', text: '蓄力' },
       { id: 'beast_quake', type: 'attack', value: 16, text: '崩地' },
+    ],
+  },
+
+  // ---- 3 精英（GC-03 §4，机制见 mechanic）----
+  {
+    id: 'elite_warden',
+    name: '石卫',
+    tier: 'elite',
+    hp: 118,
+    pattern: 'loop',
+    intents: [
+      { id: 'warden_crush', type: 'attack', value: 14, text: '碾压' },
+      // shield 机制：获得 12 甲，并使紧接的下一次攻击 +6（CD-08 按 mechanic 特判）
+      { id: 'warden_bulwark', type: 'defend', value: 12, text: '垒壁' },
+      { id: 'warden_bash', type: 'attack_debuff', value: 12, status: 'vulnerable', statusValue: 2, text: '破阵' },
+    ],
+  },
+  {
+    id: 'elite_summoner',
+    name: '招魂者',
+    tier: 'elite',
+    hp: 104,
+    pattern: 'loop',
+    mechanic: 'summon',
+    summonCap: 3,
+    intents: [
+      { id: 'summoner_hex', type: 'debuff', status: 'vulnerable', statusValue: 2, text: '蚀咒' },
+      { id: 'summoner_staff', type: 'attack', value: 12, text: '杖击' },
+      // special：召唤腐鼠（HP 12），同屏上限 summonCap
+      { id: 'summoner_call', type: 'special', value: 12, text: '唤骨' },
+    ],
+  },
+  {
+    id: 'elite_berserker',
+    name: '狂徒',
+    tier: 'elite',
+    hp: 122,
+    pattern: 'loop',
+    mechanic: 'rage',
+    intents: [
+      { id: 'berserk_cleave', type: 'multi', value: 9, hit: 2, text: '双斩' },
+      { id: 'berserk_roar', type: 'buff', status: 'strength', statusValue: 2, text: '咆哮' },
+      { id: 'berserk_smash', type: 'attack', value: 18, text: '碎颅' },
+    ],
+  },
+
+  // ---- Boss（GC-03 §5：240 HP，三阶段加权池）----
+  {
+    id: 'boss_stoneheart',
+    name: '石心·塔守',
+    tier: 'boss',
+    hp: 240,
+    pattern: 'weighted',
+    intents: [
+      { id: 'boss_sweep', type: 'attack', value: 10, weight: 45, phase: 1, text: '横扫' },
+      { id: 'boss_judge', type: 'debuff', status: 'vulnerable', statusValue: 2, weight: 25, phase: 1, text: '裁决' },
+      { id: 'boss_wall', type: 'defend', value: 10, weight: 30, phase: 1, text: '石墙' },
+      { id: 'boss_barrage', type: 'multi', value: 6, hit: 3, weight: 45, phase: 2, text: '三连' },
+      { id: 'boss_rally', type: 'buff', status: 'strength', statusValue: 2, weight: 20, phase: 2, text: '号令' },
+      { id: 'boss_crush', type: 'attack_debuff', value: 9, status: 'weak', statusValue: 2, weight: 35, phase: 2, text: '粉碎' },
+      { id: 'boss_doom_charge', type: 'charge', value: 26, next: 'boss_doom', weight: 45, phase: 3, text: '蓄力' },
+      { id: 'boss_quake', type: 'attack', value: 12, weight: 35, phase: 3, text: '震地' },
+      { id: 'boss_call', type: 'special', value: 15, hit: 2, weight: 20, phase: 3, text: '唤骨' },
+      // 下面这条只由 boss_doom_charge.next 指向，不进加权池（weight 0）
+      { id: 'boss_doom', type: 'attack', value: 26, weight: 0, phase: 3, text: '终焉' },
     ],
   },
 ];

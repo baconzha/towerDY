@@ -25,6 +25,11 @@ function createEnemyStates(enemyIds: readonly string[], content: ContentPack): E
   return enemyIds.map((defId, index) => {
     const def = content.enemies[defId];
     if (!def) throw new Error(`敌人表缺少 id: ${defId}`);
+    // 数据已按 GC-03 接入，但精英三机制与 Boss 三阶段结算属 CD-08/CD-09（G1-A 之后）
+    // 不做半成品：直接抛错，避免把"护盾 +6 / 召唤 / 狂暴"当成不存在的机制静默跑
+    if (def.tier !== 'normal') {
+      throw new Error(`精英/Boss 结算未接入（CD-08/CD-09）: ${def.id}`);
+    }
     const first: IntentDef = def.intents[0];
     return {
       id: `${defId}#${index}`,
