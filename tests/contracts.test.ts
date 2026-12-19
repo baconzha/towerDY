@@ -156,7 +156,7 @@ test('upgrade 内嵌字段：升级费用/效果生效，无 upgrade 的卡不�
   assert.equal(check.reason, 'not-upgradable');
 });
 
-test('power 用单条 buff：打出当回合生效，之后每个回合开始再结算 1 次', () => {
+test('power 单条 buff 按裁定 A：打出结算一次，力量常驻不再叠加', () => {
   const cards = [
     ...content.cardList,
     {
@@ -178,7 +178,9 @@ test('power 用单条 buff：打出当回合生效，之后每个回合开始再
   state = resolve(state, { kind: 'playCard', cardId: 'power_test', handIndex }, powerContent);
   assert.equal(getStatus(state.player.statuses, 'strength'), 1);
   state = endTurn(state, powerContent);
-  assert.equal(getStatus(state.player.statuses, 'strength'), 2);
+  assert.equal(getStatus(state.player.statuses, 'strength'), 1);
+  state = endTurn(state, powerContent);
+  assert.equal(getStatus(state.player.statuses, 'strength'), 1);
 });
 
 test('易伤/虚弱层数上限 5（M-25）', () => {

@@ -60,7 +60,7 @@ test('池卡 upgrade 生效：碎甲升级为 5 伤 + 易伤 1', () => {
 
 test('池卡 id 与 GD-03b 权威 id 一一对应（20 张，attack10/skill8/power2）', () => {
   const gdIds = [
-    'sunder_wave', 'armor_crush', 'shield_bash', 'press', 'venom_blade',
+    'sunder_wave', 'armor_crush', 'shield_bash', 'press', 'venom_edge',
     'toxic_thrust', 'quick_stab', 'double_cut', 'bone_break', 'execution',
     'war_cry', 'whetstone', 'rage_breath', 'intimidate', 'toxic_cloud',
     'expose', 'bulwark_stance', 'second_wind', 'feint', 'war_plan',

@@ -54,7 +54,6 @@ export function cloneBattleState(state: BattleState): BattleState {
     player: {
       ...state.player,
       statuses: { ...state.player.statuses },
-      powers: state.player.powers.map((power) => ({ ...power })),
     },
     enemies: state.enemies.map((enemy) => ({ ...enemy, statuses: { ...enemy.statuses }, intent: { ...enemy.intent } })),
     deck: {
@@ -81,7 +80,6 @@ export function createBattle(input: CreateBattleInput, content: ContentPack): Ba
     statuses: {},
     energy: 0,
     maxEnergy: playerDef.energyPerTurn,
-    powers: [],
   };
   const seed = input.seed >>> 0;
   const state: BattleState = {
@@ -174,10 +172,7 @@ export function beginPlayerTurnInPlace(state: BattleState, content: ContentPack)
     }
   }
 
-  // power 持续 buff：玩家回合开始各结算 1 次（M-11），放在普攻前让力量先生效
-  for (const power of state.player.powers) {
-    state.player.statuses = addStatus(state.player.statuses, power.key as StatusKey, power.value);
-  }
+  // power 的 buff 在打出时结算一次，力量本身常驻（审核裁定 A），这里不再每回合叠加
 
   // P3：自动普攻；敌人全灭则直接 Win，跳过 P4–P6
   autoAttackInPlace(state, content);
