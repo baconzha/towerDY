@@ -408,8 +408,34 @@ export function lintContent(input: {
   return issues;
 }
 
+// M-81：每张初始卡要么有 upgrade，要么在 STARTER_NO_UPGRADE 清单里，防止漏配
+export function lintStarterUpgrades(cards: unknown, noUpgrade: readonly string[]): Issue[] {
+  const issues: Issue[] = [];
+  if (!Array.isArray(cards)) return [{ where: 'starterCards', message: '初始卡必须是数组' }];
+  const seen = new Set<string>();
+  for (const raw of cards) {
+    if (!isObject(raw) || typeof raw.id !== 'string') continue;
+    const where = `starter:${raw.id}`;
+    seen.add(raw.id);
+    const hasUpgrade = isObject(raw.upgrade);
+    const listed = noUpgrade.indexOf(raw.id) >= 0;
+    if (hasUpgrade && listed) {
+      issues.push({ where, message: '同时出现在 STARTER_UPGRADES 与 STARTER_NO_UPGRADE' });
+    } else if (!hasUpgrade && !listed) {
+      issues.push({ where, message: '初始卡缺少 upgrade，且不在 STARTER_NO_UPGRADE 清单（M-81）' });
+    }
+  }
+  for (const id of noUpgrade) {
+    if (!seen.has(id)) issues.push({ where: `starter:${id}`, message: 'STARTER_NO_UPGRADE 引用了不存在的初始卡' });
+  }
+  return issues;
+}
+
 function main(): void {
-  const issues = lintContent({ cards: CARDS, player: PLAYER, enemies: ENEMIES, starterDeck: STARTER_DECK });
+  const issues = [
+    ...lintContent({ cards: CARDS, player: PLAYER, enemies: ENEMIES, starterDeck: STARTER_DECK }),
+    ...lintStarterUpgrades(STARTER_CARDS, STARTER_NO_UPGRADE),
+  ];
   const asJson = process.argv.slice(2).indexOf('--json') >= 0;
   if (asJson) {
     console.log(JSON.stringify({ ok: issues.length === 0, issues }, null, 2));
