@@ -100,8 +100,7 @@ export const POOL_CARDS: CardDef[] = [
     },
   },
   {
-    // M-37 / GD-03b id 对照表：venom_blade → venom_edge（避开遗物 relic_venom_flask）
-    id: 'venom_edge',
+    id: 'venom_blade',
     name: '淬毒',
     desc: '造成2点伤害，施加2层中毒。',
     type: 'attack',
@@ -207,7 +206,7 @@ export const POOL_CARDS: CardDef[] = [
     id: 'war_cry',
     name: '战吼',
     desc: '获得3点力量。',
-    type: 'power', // M-38 / M-75：war_cry 转 power（单条 buff，M-11 结算）
+    type: 'power', // M-38 / M-75：war_cry 转 power（单条 buff，M-11 每次玩家回合开始结算）
     cost: 2,
     rarity: 'uncommon',
     target: 'self',
@@ -240,8 +239,6 @@ export const POOL_CARDS: CardDef[] = [
     },
   },
   {
-    // M-85 待 GD/RV 书面确认前不改 id：保持 GD-03b 权威表的 rage_breath
-    // thorns 已按 M-84 维持不撤（buff 白名单 strength | thorns），但本卡仍是力量 + 抽牌
     id: 'rage_breath',
     name: '怒息',
     desc: '获得2点力量，抽2张牌。',
@@ -260,6 +257,123 @@ export const POOL_CARDS: CardDef[] = [
         { kind: 'buff', key: 'strength', value: 3 },
         { kind: 'draw', value: 2 },
       ],
+    },
+  },
+  {
+    id: 'intimidate',
+    name: '威吓',
+    desc: '施加3层虚弱。',
+    type: 'skill',
+    cost: 1,
+    rarity: 'common',
+    target: 'enemy',
+    effects: [{ kind: 'debuff', key: 'weak', value: 3 }],
+    keywords: ['weak'],
+    pool: 'common',
+    upgrade: {
+      effects: [{ kind: 'debuff', key: 'weak', value: 4 }],
+    },
+  },
+  {
+    id: 'toxic_cloud',
+    name: '毒雾',
+    desc: '施加6层中毒。',
+    type: 'skill',
+    cost: 2,
+    rarity: 'uncommon',
+    target: 'enemy',
+    effects: [{ kind: 'debuff', key: 'poison', value: 6 }],
+    keywords: ['poison'],
+    pool: 'common',
+    upgrade: {
+      effects: [{ kind: 'debuff', key: 'poison', value: 7 }],
+    },
+  },
+  {
+    id: 'expose',
+    name: '破绽',
+    desc: '施加4层易伤。',
+    type: 'skill',
+    cost: 2,
+    rarity: 'rare',
+    target: 'enemy',
+    effects: [{ kind: 'debuff', key: 'vulnerable', value: 4 }],
+    keywords: ['vulnerable'],
+    pool: 'unlock',
+    upgrade: {
+      effects: [{ kind: 'debuff', key: 'vulnerable', value: 5 }],
+    },
+  },
+  {
+    id: 'bulwark_stance',
+    name: '铁壁架势',
+    desc: '获得12点护甲。',
+    type: 'skill',
+    cost: 2,
+    rarity: 'common',
+    target: 'self',
+    effects: [{ kind: 'block', value: 12 }],
+    keywords: [],
+    pool: 'common',
+    upgrade: {
+      effects: [{ kind: 'block', value: 16 }],
+    },
+  },
+  {
+    id: 'second_wind',
+    name: '再起',
+    desc: '获得5点护甲，抽1张牌。',
+    type: 'skill',
+    cost: 1,
+    rarity: 'common',
+    target: 'self',
+    effects: [
+      { kind: 'block', value: 5 },
+      { kind: 'draw', value: 1 },
+    ],
+    keywords: [],
+    pool: 'common',
+    upgrade: {
+      effects: [
+        { kind: 'block', value: 7 },
+        { kind: 'draw', value: 1 },
+      ],
+    },
+  },
+  {
+    id: 'feint',
+    name: '佯攻',
+    desc: '抽1张牌，获得1点护甲。',
+    type: 'skill',
+    cost: 0,
+    rarity: 'common',
+    target: 'self',
+    effects: [
+      { kind: 'draw', value: 1 },
+      { kind: 'block', value: 1 },
+    ],
+    keywords: [],
+    pool: 'common',
+    upgrade: {
+      effects: [
+        { kind: 'draw', value: 1 },
+        { kind: 'block', value: 2 },
+      ],
+    },
+  },
+  {
+    id: 'war_plan',
+    name: '谋定',
+    desc: '抽3张牌。',
+    type: 'skill',
+    cost: 1,
+    rarity: 'uncommon',
+    target: 'self',
+    effects: [{ kind: 'draw', value: 3 }],
+    keywords: [],
+    pool: 'common',
+    upgrade: {
+      effects: [{ kind: 'draw', value: 4 }],
     },
   },
 ];

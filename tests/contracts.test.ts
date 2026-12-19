@@ -149,9 +149,10 @@ test('upgrade 内嵌字段：升级费用/效果生效，无 upgrade 的卡不�
   assert.equal(next.player.energy, state.player.energy - 1);
   assert.equal(next.enemies[0].hp, state.enemies[0].hp - 9);
   // 没有 upgrade 字段的卡：拒绝
-  const plain = createBattle({ seed: 408, enemyIds: [TANK_ID], deck: ['strike'] }, upgradedContent);
-  const plainIndex = plain.deck.hand.indexOf('strike');
-  const check = validatePlay(plain, { kind: 'playCard', cardId: 'strike', handIndex: plainIndex, upgraded: true }, upgradedContent);
+  // tactics 在 STARTER_NO_UPGRADE 清单里，无 upgrade 字段
+  const plain = createBattle({ seed: 408, enemyIds: [TANK_ID], deck: ['tactics'] }, upgradedContent);
+  const plainIndex = plain.deck.hand.indexOf('tactics');
+  const check = validatePlay(plain, { kind: 'playCard', cardId: 'tactics', handIndex: plainIndex, upgraded: true }, upgradedContent);
   assert.equal(check.reason, 'not-upgradable');
 });
 

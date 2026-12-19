@@ -17,6 +17,7 @@ import {
   UPGRADE_FIELDS,
 } from '../../assets/scripts/data/cards';
 import { BLOCK_DECAYS, PLAYER, PLAYER_FIELDS, TARGET_RULES } from '../../assets/scripts/data/battle';
+import { STARTER_CARDS, STARTER_NO_UPGRADE } from '../../assets/scripts/data/cards.starter';
 import {
   ENEMIES,
   ENEMY_FIELDS,

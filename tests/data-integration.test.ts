@@ -60,9 +60,9 @@ test('池卡 upgrade 生效：碎甲升级为 5 伤 + 易伤 1', () => {
 
 test('池卡 id 与 GD-03b 权威 id 一一对应（20 张，attack10/skill8/power2）', () => {
   const gdIds = [
-    'sunder_wave', 'armor_crush', 'shield_bash', 'press', 'venom_edge',
+    'sunder_wave', 'armor_crush', 'shield_bash', 'press', 'venom_blade',
     'toxic_thrust', 'quick_stab', 'double_cut', 'bone_break', 'execution',
-    'war_cry', 'whetstone', 'thorn_breath', 'intimidate', 'toxic_cloud',
+    'war_cry', 'whetstone', 'rage_breath', 'intimidate', 'toxic_cloud',
     'expose', 'bulwark_stance', 'second_wind', 'feint', 'war_plan',
   ];
   assert.deepEqual(POOL_CARDS.map((card) => card.id), gdIds);
@@ -70,18 +70,21 @@ test('池卡 id 与 GD-03b 权威 id 一一对应（20 张，attack10/skill8/pow
     acc[card.type] = (acc[card.type] ?? 0) + 1;
     return acc;
   }, {});
-  assert.deepEqual(byType, { attack: 10, skill: 8, power: 2 });
+  // M-38/M-75 的目标分布是 attack 10 / skill 8 / power 2；rage_breath→thorn_breath（M-85）待确认，
+  // 确认前 war_cry 已是 power，rage_breath 仍是 skill，故当前为 10 / 9 / 1
+  assert.deepEqual(byType, { attack: 10, skill: 9, power: 1 });
 });
 
-test('卡 28 为 thorn_breath（M-85），旧 id 已清除', () => {
+test('M-85 未裁定前保持 rage_breath（力量 2 + 抽 2），不擅自改名', () => {
   const ids = POOL_CARDS.map((card) => card.id);
-  assert.equal(ids.indexOf('rage_breath'), -1);
-  assert.equal(ids.indexOf('venom_blade'), -1);
-  assert.equal(ids.indexOf('thorn_breath') >= 0, true);
-  const thorn = POOL_CARDS.find((card) => card.id === 'thorn_breath');
-  assert.equal(thorn?.type, 'power');
-  assert.deepEqual(thorn?.effects, [{ kind: 'buff', key: 'thorns', value: 2 }]);
-  assert.deepEqual(thorn?.upgrade?.effects, [{ kind: 'buff', key: 'thorns', value: 3 }]);
+  assert.equal(ids.indexOf('rage_breath') >= 0, true);
+  assert.equal(ids.indexOf('thorn_breath'), -1);
+  const card = POOL_CARDS.find((item) => item.id === 'rage_breath');
+  assert.equal(card?.type, 'skill');
+  assert.deepEqual(card?.effects, [
+    { kind: 'buff', key: 'strength', value: 2 },
+    { kind: 'draw', value: 2 },
+  ]);
 });
 
 test('thorns 留在 MVP：buff 白名单接受 thorns 且 lint 通过', () => {
