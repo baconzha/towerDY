@@ -100,7 +100,8 @@ export const POOL_CARDS: CardDef[] = [
     },
   },
   {
-    id: 'venom_blade',
+    // 审核最终裁定：venom_blade → venom_edge（避开遗物 relic_venom_flask）
+    id: 'venom_edge',
     name: '淬毒',
     desc: '造成2点伤害，施加2层中毒。',
     type: 'attack',
@@ -206,7 +207,7 @@ export const POOL_CARDS: CardDef[] = [
     id: 'war_cry',
     name: '战吼',
     desc: '获得3点力量。',
-    type: 'power', // M-38 / M-75：war_cry 转 power（单条 buff，M-11 每次玩家回合开始结算）
+    type: 'power', // 裁定 A / M-102：打出结算一次、力量常驻；power 卡打出后进消耗区
     cost: 2,
     rarity: 'uncommon',
     target: 'self',

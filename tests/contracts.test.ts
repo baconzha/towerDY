@@ -229,3 +229,30 @@ test('存档 replay 必须是 { seed, streams, cursors, actions }（M-26）', ()
   const broken = { ...valid, replay: [{ turn: 1, kind: 'endTurn' }] };
   assert.equal(isSaveV1(broken), false);
 });
+
+test('war_cry 打出后第 2/3 回合力量仍为 3（M-102 验收）', () => {
+  let state = createBattle({ seed: 411, enemyIds: [TANK_ID], deck: ['war_cry'] }, content);
+  const handIndex = state.deck.hand.indexOf('war_cry');
+  state = resolve(state, { kind: 'playCard', cardId: 'war_cry', handIndex }, content);
+  assert.equal(getStatus(state.player.statuses, 'strength'), 3);
+  for (let turn = 2; turn <= 3; turn++) {
+    state = endTurn(state, content);
+    assert.equal(state.turn, turn);
+    assert.equal(getStatus(state.player.statuses, 'strength'), 3);
+  }
+});
+
+test('power 进出后牌堆守恒：hand + draw + discard + exhaust 总数不变', () => {
+  const total = (s: ReturnType<typeof createBattle>): number =>
+    s.deck.hand.length + s.deck.drawPile.length + s.deck.discardPile.length + s.deck.exhaustPile.length;
+  let state = createBattle({ seed: 412, enemyIds: [TANK_ID], deck: ['war_cry', 'strike', 'defend'] }, content);
+  const before = total(state);
+  const handIndex = state.deck.hand.indexOf('war_cry');
+  state = resolve(state, { kind: 'playCard', cardId: 'war_cry', handIndex }, content);
+  assert.equal(total(state), before);
+  assert.equal(state.deck.exhaustPile.filter((id) => id === 'war_cry').length, 1);
+  for (let turn = 0; turn < 3; turn++) {
+    state = endTurn(state, content);
+    assert.equal(total(state), before);
+  }
+});

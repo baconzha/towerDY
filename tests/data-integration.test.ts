@@ -58,7 +58,7 @@ test('池卡 upgrade 生效：碎甲升级为 5 伤 + 易伤 1', () => {
   assert.equal(next.enemies[0].statuses.vulnerable, 1);
 });
 
-test('池卡 id 与 GD-03b 权威 id 一一对应（20 张，attack10/skill8/power2）', () => {
+test('池卡 id 与权威表一一对应（20 张，attack10/skill9/power1）', () => {
   const gdIds = [
     'sunder_wave', 'armor_crush', 'shield_bash', 'press', 'venom_edge',
     'toxic_thrust', 'quick_stab', 'double_cut', 'bone_break', 'execution',
@@ -70,8 +70,8 @@ test('池卡 id 与 GD-03b 权威 id 一一对应（20 张，attack10/skill8/pow
     acc[card.type] = (acc[card.type] ?? 0) + 1;
     return acc;
   }, {});
-  // M-38/M-75 的目标分布是 attack 10 / skill 8 / power 2；rage_breath→thorn_breath（M-85）待确认，
-  // 确认前 war_cry 已是 power，rage_breath 仍是 skill，故当前为 10 / 9 / 1
+  // 终裁：rage_breath 为权威（不加 thorn_breath），war_cry 为 power（裁定 A）
+  // → attack 10 / skill 9 / power 1；M-75 的 10/8/2 随 thorn_breath 撤销不再适用
   assert.deepEqual(byType, { attack: 10, skill: 9, power: 1 });
 });
 

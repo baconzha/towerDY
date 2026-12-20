@@ -16,6 +16,8 @@ interface StarterCardInput {
   rarity?: CardRarity;
   keywords?: KeywordKey[];
   exhaust?: boolean;
+  // E-13 三态；初始卡必须显式给（对象或 null）
+  upgrade?: CardUpgrade | null;
 }
 
 function card(input: StarterCardInput): CardDef {
@@ -31,10 +33,11 @@ function card(input: StarterCardInput): CardDef {
     keywords: input.keywords ?? [],
     exhaust: input.exhaust,
     pool: input.pool,
+    upgrade: input.upgrade,
   };
 }
 
-const STARTER_CARD_BASE: readonly CardDef[] = [
+export const STARTER_CARDS: readonly CardDef[] = [
   card({
     id: 'strike',
     name: '斩击',
@@ -44,6 +47,10 @@ const STARTER_CARD_BASE: readonly CardDef[] = [
     target: 'enemy',
     effects: [{ kind: 'damage', value: 6 }],
     pool: 'starter',
+    // GC-01 D16 定稿（M-81：初始卡允许升级，每卡每局 1 次）
+    upgrade:   {
+    effects: [{ kind: 'damage', value: 9 }],
+  },
   }),
   card({
     id: 'quick_slash',
@@ -54,6 +61,10 @@ const STARTER_CARD_BASE: readonly CardDef[] = [
     target: 'enemy',
     effects: [{ kind: 'damage', value: 4 }],
     pool: 'starter',
+    // GC-01 D16 定稿（M-81：初始卡允许升级，每卡每局 1 次）
+    upgrade:   {
+    effects: [{ kind: 'damage', value: 5 }],
+  },
   }),
   card({
     id: 'sweep',
@@ -64,6 +75,10 @@ const STARTER_CARD_BASE: readonly CardDef[] = [
     target: 'enemy',
     effects: [{ kind: 'damage', value: 2, hit: 3 }],
     pool: 'starter',
+    // GC-01 D16 定稿（M-81：初始卡允许升级，每卡每局 1 次）
+    upgrade:   {
+    effects: [{ kind: 'damage', value: 3, hit: 3 }],
+  },
   }),
   card({
     id: 'sunder',
@@ -78,6 +93,13 @@ const STARTER_CARD_BASE: readonly CardDef[] = [
     ],
     keywords: ['vulnerable'],
     pool: 'starter',
+    // GC-01 D16 定稿（M-81：初始卡允许升级，每卡每局 1 次）
+    upgrade:   {
+    effects: [
+      { kind: 'damage', value: 5 },
+      { kind: 'debuff', key: 'vulnerable', value: 1 },
+    ],
+  },
   }),
   card({
     id: 'heavy_slash',
@@ -88,6 +110,10 @@ const STARTER_CARD_BASE: readonly CardDef[] = [
     target: 'enemy',
     effects: [{ kind: 'damage', value: 14 }],
     pool: 'starter',
+    // GC-01 D16 定稿（M-81：初始卡允许升级，每卡每局 1 次）
+    upgrade:   {
+    effects: [{ kind: 'damage', value: 18 }],
+  },
   }),
   card({
     id: 'defend',
@@ -98,6 +124,10 @@ const STARTER_CARD_BASE: readonly CardDef[] = [
     target: 'self',
     effects: [{ kind: 'block', value: 5 }],
     pool: 'starter',
+    // GC-01 D16 定稿（M-81：初始卡允许升级，每卡每局 1 次）
+    upgrade:   {
+    effects: [{ kind: 'block', value: 7 }],
+  },
   }),
   card({
     id: 'iron_wall',
@@ -108,6 +138,10 @@ const STARTER_CARD_BASE: readonly CardDef[] = [
     target: 'self',
     effects: [{ kind: 'block', value: 10 }],
     pool: 'starter',
+    // GC-01 D16 定稿（M-81：初始卡允许升级，每卡每局 1 次）
+    upgrade:   {
+    effects: [{ kind: 'block', value: 14 }],
+  },
   }),
   card({
     id: 'brace',
@@ -118,6 +152,10 @@ const STARTER_CARD_BASE: readonly CardDef[] = [
     target: 'self',
     effects: [{ kind: 'block', value: 3 }],
     pool: 'starter',
+    // GC-01 D16 定稿（M-81：初始卡允许升级，每卡每局 1 次）
+    upgrade:   {
+    effects: [{ kind: 'block', value: 4 }],
+  },
   }),
   card({
     id: 'steady',
@@ -131,6 +169,13 @@ const STARTER_CARD_BASE: readonly CardDef[] = [
       { kind: 'draw', value: 1 },
     ],
     pool: 'starter',
+    // GC-01 D16 定稿（M-81：初始卡允许升级，每卡每局 1 次）
+    upgrade:   {
+    effects: [
+      { kind: 'block', value: 6 },
+      { kind: 'draw', value: 1 },
+    ],
+  },
   }),
   card({
     id: 'tactics',
@@ -141,44 +186,13 @@ const STARTER_CARD_BASE: readonly CardDef[] = [
     target: 'none',
     effects: [{ kind: 'draw', value: 2 }],
     pool: 'starter',
+    // E-13：null = 设计上不可升，lint 不再依赖外部清单
+    upgrade: null,
   }),
 ];
 
 // 初始牌组：10 张 = 5 攻击 + 4 防御 + 1 技能，无重复卡（便于跑分与图鉴对账）
 // 战斗开始时用 rng(seed, 'battle') 洗牌
-// GC-01 · 初始卡升级值（M-81 裁定允许升级，D16 冻结）
-// 只写 effects：不改 type/target/keywords，每卡每局最多升 1 次（M-16）；文案由 GD 在 D20 冻结
-export const STARTER_UPGRADES: Record<string, CardUpgrade> = {
-  strike: { effects: [{ kind: 'damage', value: 9 }] },
-  quick_slash: { effects: [{ kind: 'damage', value: 5 }] },
-  sweep: { effects: [{ kind: 'damage', value: 3, hit: 3 }] },
-  sunder: {
-    effects: [
-      { kind: 'damage', value: 5 },
-      { kind: 'debuff', key: 'vulnerable', value: 1 },
-    ],
-  },
-  heavy_slash: { effects: [{ kind: 'damage', value: 18 }] },
-  defend: { effects: [{ kind: 'block', value: 7 }] },
-  iron_wall: { effects: [{ kind: 'block', value: 14 }] },
-  brace: { effects: [{ kind: 'block', value: 4 }] },
-  steady: {
-    effects: [
-      { kind: 'block', value: 6 },
-      { kind: 'draw', value: 1 },
-    ],
-  },
-};
-
-// 不可升级清单（M-81 的 tactics 例外：0 费抽 2 升抽 3 = 2.00 倍，超 0 费带 1.75 上限）
-export const STARTER_NO_UPGRADE: readonly string[] = ['tactics'];
-
-// 合并：有升级值的卡挂上 upgrade，tactics 保持无 upgrade（CD-13 据此置灰）
-export const STARTER_CARDS: readonly CardDef[] = STARTER_CARD_BASE.map((cardDef) => {
-  const upgrade = STARTER_UPGRADES[cardDef.id];
-  return upgrade ? { ...cardDef, upgrade } : cardDef;
-});
-
 export const STARTER_DECK: readonly string[] = [
   'strike',
   'quick_slash',

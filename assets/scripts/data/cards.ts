@@ -45,7 +45,8 @@ export interface CardDef {
   keywords: KeywordKey[];
   exhaust?: boolean;
   pool: CardPool;
-  upgrade?: CardUpgrade;
+  // E-13 三态：undefined 由 lint 报错；null = 设计上不可升；对象 = 可升
+  upgrade?: CardUpgrade | null;
 }
 
 export const CARD_FIELDS: readonly string[] = [

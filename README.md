@@ -18,7 +18,7 @@ assets/scripts/
             enemies.ts（GD-05 契约 + GC-03 数值：8 普通 / 3 精英 / 1 Boss）· index.ts（ContentPack）
   boot/     GameRoot.ts（Cocos 组件：分辨率 / 探针 / 切后台暂停）
 tools/      run-sim/（跑分 CLI）· lint-data/（表合法性校验）
-tests/      node:test 单测（80 条）
+tests/      node:test 单测（83 条）
 ```
 
 ## 命令
@@ -44,7 +44,9 @@ npm run sim -- --seed 1 --runs 100 --policy idle --enemies rot_rat --out .sim-ou
 - 8 个遗物 hook 白名单在 `battle/hooks.ts`：同 hook 按 `relicOrder` 串行、handler 只返回 patch；
   `onHurt` 在扣血前且仅当预判 `hpLoss>0`；`onBattleWin` 写 `run.flags`（跨战斗，不进永久存档）。
   遗物 hook 属于 run 级会话（`battle/session.ts`），因此 `resolve(state, play, content)` 保持三参。
-- 升级读 `CardDef.upgrade` 内嵌字段；`power` 的持续 buff 用单条 `buff` 表达，不新增字段。
+- 升级读 `CardDef.upgrade` 三态（E-13）：省略 = lint 报错，`null` = 设计不可升，对象 = 可升（每卡每局 1 次）。
+- `power` 按裁定 A/M-102：打出时走普通 effects 结算一次、随后进 `exhaust` 区（不新增 zone），
+  不周期叠加；`player.powers` 已删除，`grep -r powers assets/` 为零命中。
 
 ## 已知限制
 
