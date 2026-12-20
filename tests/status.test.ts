@@ -8,7 +8,7 @@ test('护甲先吸收，溢出才扣血', () => {
   assert.deepEqual(absorbDamage(0, 10, 99), { block: 0, hp: 0, blocked: 0, hpLost: 10 });
 });
 
-test('易伤 ×1.5 后只取整一次', () => {
+test('易伤 ×1.5 每次乘算后取整（R-2）', () => {
   assert.equal(calcDamage({ base: 6, attacker: {}, defender: { vulnerable: 1 } }), 9);
   assert.equal(calcDamage({ base: 7, attacker: {}, defender: { vulnerable: 1 } }), 10);
 });

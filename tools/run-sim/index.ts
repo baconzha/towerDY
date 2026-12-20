@@ -1,9 +1,10 @@
 // 跑分 CLI（CD-04）：node 批量对局，输出 JSON
 // 用法：npm run sim -- --seed 1 --runs 100 --policy greedy [--out report.json] [--build 名称] [--twice]
+//       npm run sim -- --replay save.json   # SAV-05：按存档 seed + replay.actions 重放一局
 // --twice：同一进程内跑两轮，输出 determinism 块；两轮不一致时退出码 1（RNG-01 入口）
 
 import { createHash } from 'node:crypto';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { mixSeed } from '../../assets/scripts/core/rng';
 import { CONTENT, DATA_VERSION, type ContentPack } from '../../assets/scripts/data/index';
@@ -59,6 +60,70 @@ export interface SimReport {
 }
 
 const MAX_TURNS = 200;
+
+export interface ReplayActionLike {
+  kind: 'playCard' | 'endTurn';
+  cardId?: string;
+  handIndex?: number;
+  targetId?: string;
+  upgraded?: boolean;
+}
+
+export interface ReplayInput {
+  seed: number;
+  actions: ReplayActionLike[];
+}
+
+export interface ReplayResult {
+  seed: number;
+  result: 'win' | 'lose' | 'unfinished';
+  turns: number;
+  hp: number;
+  enemyHp: Record<string, number>;
+  cardsPlayed: number;
+  actionsApplied: number;
+}
+
+// SAV-05：纯 CLI 重放，不依赖 UI；actions 逐条走与正常对局相同的 resolve()
+export function replayRun(input: ReplayInput, content: ContentPack = CONTENT, enemyIds?: readonly string[]): ReplayResult {
+  let state = createBattle({ seed: input.seed, enemyIds }, content);
+  let applied = 0;
+  for (const action of input.actions) {
+    if (isBattleOver(state)) break;
+    if (action.kind === 'endTurn') {
+      state = resolve(state, { kind: 'endTurn' }, content);
+    } else {
+      if (!action.cardId) throw new Error('replay action 缺少 cardId');
+      state = resolve(
+        state,
+        { kind: 'playCard', cardId: action.cardId, handIndex: action.handIndex, targetId: action.targetId, upgraded: action.upgraded },
+        content,
+      );
+    }
+    applied += 1;
+  }
+  const enemyHp: Record<string, number> = {};
+  for (const enemy of state.enemies) enemyHp[enemy.id] = enemy.hp;
+  return {
+    seed: input.seed,
+    result: isBattleOver(state) ? (state.phase === 'Win' ? 'win' : 'lose') : 'unfinished',
+    turns: state.turn,
+    hp: state.player.hp,
+    enemyHp,
+    cardsPlayed: state.stats.cardsPlayed,
+    actionsApplied: applied,
+  };
+}
+
+function loadReplay(path: string): ReplayInput {
+  const raw = JSON.parse(readFileSync(path, 'utf8')) as Record<string, unknown>;
+  const replay = raw.replay as Record<string, unknown> | undefined;
+  const seed = typeof raw.seed === 'number' ? raw.seed : (replay?.seed as number | undefined);
+  if (typeof seed !== 'number') throw new Error('replay 文件缺少 seed');
+  const actions = (replay?.actions ?? []) as ReplayActionLike[];
+  if (!Array.isArray(actions) || actions.length === 0) throw new Error('replay.actions 为空，无法重放');
+  return { seed, actions };
+}
 
 function lowestHpEnemyId(state: BattleState): string | undefined {
   const alive = state.enemies.filter((enemy) => enemy.hp > 0);
@@ -234,6 +299,17 @@ function main(): void {
   const build = readArg(argv, 'build', '');
   const enemiesArg = readArg(argv, 'enemies', '');
   const enemyIds = enemiesArg ? enemiesArg.split(',').map((id) => id.trim()).filter((id) => id.length > 0) : undefined;
+  const replayPath = readArg(argv, 'replay', '');
+  if (replayPath) {
+    try {
+      const result = replayRun(loadReplay(replayPath), CONTENT, enemyIds);
+      console.log(JSON.stringify(result, null, 2));
+    } catch (error) {
+      console.error(`replay 失败: ${(error as Error).message}`);
+      process.exitCode = 1;
+    }
+    return;
+  }
   if (!Number.isFinite(seed) || !Number.isFinite(runs) || runs <= 0) {
     console.error('参数不合法：--seed <number> --runs <positive number>');
     process.exitCode = 2;
