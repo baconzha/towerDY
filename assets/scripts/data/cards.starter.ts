@@ -7,7 +7,8 @@ import type { CardDef, CardPool, CardRarity, CardTarget, CardType, CardUpgrade, 
 interface StarterCardInput {
   id: string;
   name: string;
-  desc: string;
+  // C 方案：文案在 data/card-text.csv，codegen 后由 cards.ts 注入
+  desc?: string;
   type: CardType;
   cost: number;
   effects: Effect[];
@@ -24,7 +25,7 @@ function card(input: StarterCardInput): CardDef {
   return {
     id: input.id,
     name: input.name,
-    desc: input.desc,
+    desc: input.desc ?? '',
     type: input.type,
     cost: input.cost,
     rarity: input.rarity ?? 'common',
@@ -41,7 +42,6 @@ export const STARTER_CARDS: readonly CardDef[] = [
   card({
     id: 'strike',
     name: '斩击',
-    desc: '造成6点伤害。',
     type: 'attack',
     cost: 1,
     target: 'enemy',
@@ -50,13 +50,11 @@ export const STARTER_CARDS: readonly CardDef[] = [
     // GC-01 D16 定稿（M-81：初始卡允许升级，每卡每局 1 次）
     upgrade: {
     effects: [{ kind: 'damage', value: 9 }],
-    desc: '造成9点伤害。',
   },
   }),
   card({
     id: 'quick_slash',
     name: '快斩',
-    desc: '造成4点伤害。',
     type: 'attack',
     cost: 0,
     target: 'enemy',
@@ -65,13 +63,11 @@ export const STARTER_CARDS: readonly CardDef[] = [
     // GC-01 D16 定稿（M-81：初始卡允许升级，每卡每局 1 次）
     upgrade: {
     effects: [{ kind: 'damage', value: 5 }],
-    desc: '造成5点伤害。',
   },
   }),
   card({
     id: 'sweep',
     name: '横扫',
-    desc: '造成2点伤害，共3次。',
     type: 'attack',
     cost: 1,
     target: 'enemy',
@@ -80,13 +76,11 @@ export const STARTER_CARDS: readonly CardDef[] = [
     // GC-01 D16 定稿（M-81：初始卡允许升级，每卡每局 1 次）
     upgrade: {
     effects: [{ kind: 'damage', value: 3, hit: 3 }],
-    desc: '造成3点伤害，共3次。',
   },
   }),
   card({
     id: 'sunder',
     name: '破甲',
-    desc: '造成4点伤害，施加1层易伤。',
     type: 'attack',
     cost: 1,
     target: 'enemy',
@@ -102,13 +96,11 @@ export const STARTER_CARDS: readonly CardDef[] = [
       { kind: 'damage', value: 5 },
       { kind: 'debuff', key: 'vulnerable', value: 1 },
     ],
-    desc: '造成5点伤害，施加1层易伤。',
   },
   }),
   card({
     id: 'heavy_slash',
     name: '重斩',
-    desc: '造成14点伤害。',
     type: 'attack',
     cost: 2,
     target: 'enemy',
@@ -117,13 +109,11 @@ export const STARTER_CARDS: readonly CardDef[] = [
     // GC-01 D16 定稿（M-81：初始卡允许升级，每卡每局 1 次）
     upgrade: {
     effects: [{ kind: 'damage', value: 18 }],
-    desc: '造成18点伤害。',
   },
   }),
   card({
     id: 'defend',
     name: '格挡',
-    desc: '获得5点护甲。',
     type: 'skill',
     cost: 1,
     target: 'self',
@@ -132,13 +122,11 @@ export const STARTER_CARDS: readonly CardDef[] = [
     // GC-01 D16 定稿（M-81：初始卡允许升级，每卡每局 1 次）
     upgrade: {
     effects: [{ kind: 'block', value: 7 }],
-    desc: '获得7点护甲。',
   },
   }),
   card({
     id: 'iron_wall',
     name: '铁壁',
-    desc: '获得10点护甲。',
     type: 'skill',
     cost: 2,
     target: 'self',
@@ -147,13 +135,11 @@ export const STARTER_CARDS: readonly CardDef[] = [
     // GC-01 D16 定稿（M-81：初始卡允许升级，每卡每局 1 次）
     upgrade: {
     effects: [{ kind: 'block', value: 14 }],
-    desc: '获得14点护甲。',
   },
   }),
   card({
     id: 'brace',
     name: '应急',
-    desc: '获得3点护甲。',
     type: 'skill',
     cost: 0,
     target: 'self',
@@ -162,13 +148,11 @@ export const STARTER_CARDS: readonly CardDef[] = [
     // GC-01 D16 定稿（M-81：初始卡允许升级，每卡每局 1 次）
     upgrade: {
     effects: [{ kind: 'block', value: 4 }],
-    desc: '获得4点护甲。',
   },
   }),
   card({
     id: 'steady',
     name: '稳固',
-    desc: '获得4点护甲，抽1张牌。',
     type: 'skill',
     cost: 1,
     target: 'self',
@@ -183,13 +167,11 @@ export const STARTER_CARDS: readonly CardDef[] = [
       { kind: 'block', value: 6 },
       { kind: 'draw', value: 1 },
     ],
-    desc: '获得6点护甲，抽1张牌。',
   },
   }),
   card({
     id: 'tactics',
     name: '战术',
-    desc: '抽2张牌。',
     type: 'skill',
     cost: 0,
     target: 'none',

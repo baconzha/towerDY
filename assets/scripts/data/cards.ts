@@ -4,6 +4,7 @@
 
 import { STARTER_CARDS, STARTER_DECK } from './cards.starter';
 import { POOL_CARDS as RAW_POOL_CARDS } from './cards.pool';
+import { CARD_TEXT } from './cards.text';
 
 export type CardType = 'attack' | 'skill' | 'power';
 export type CardRarity = 'common' | 'uncommon' | 'rare';
@@ -72,36 +73,21 @@ export const KEYWORDS: readonly KeywordKey[] = ['strength', 'vulnerable', 'weak'
 
 // M-113：池卡表以 GC 的 cards.pool.ts 为权威，CD 不原地改该文件；
 // 这里只叠加 GD 的 upgrade.desc（文案），GC 出新快照时可整体替换。
-// 来源：GD-03b-升级文案回填.md §1（20/20，数字均取自 GC 的 upgrade.effects）
-const POOL_UPGRADE_DESC: Readonly<Record<string, string>> = {
-  sunder_wave: '造成5点伤害，施加1层易伤。',
-  armor_crush: '造成15点伤害，施加1层易伤。',
-  shield_bash: '造成7点伤害，施加1层虚弱。',
-  press: '造成11点伤害，施加3层虚弱。',
-  venom_edge: '造成3点伤害，施加2层中毒。',
-  toxic_thrust: '造成7点伤害，施加4层中毒。',
-  quick_stab: '造成4点伤害。',
-  double_cut: '造成4点伤害，共2次。',
-  bone_break: '造成18点伤害。',
-  execution: '造成34点伤害，消耗。',
-  war_cry: '获得4点力量。',
-  whetstone: '获得1点力量，6点护甲。',
-  rage_breath: '获得3点力量，抽2张牌。',
-  intimidate: '施加4层虚弱。',
-  toxic_cloud: '施加7层中毒。',
-  expose: '施加5层易伤。',
-  bulwark_stance: '获得16点护甲。',
-  second_wind: '获得7点护甲，抽1张牌。',
-  feint: '抽1张牌，获得2点护甲。',
-  war_plan: '抽4张牌。',
-};
+// C 方案（审核裁定）：文案唯一来源 data/card-text.csv → cards.text.ts
+// 这里只做注入，不在 .ts 卡表里保留文案；缺失由 lint 报错
+function withText(card: CardDef): CardDef {
+  const text = CARD_TEXT[card.id];
+  const desc = text?.desc ?? card.desc;
+  const upgrade = card.upgrade
+    ? text?.upgradeDesc
+      ? { ...card.upgrade, desc: text.upgradeDesc }
+      : card.upgrade
+    : card.upgrade;
+  return { ...card, desc, upgrade };
+}
 
-export const POOL_CARDS: readonly CardDef[] = RAW_POOL_CARDS.map((card) => {
-  if (!card.upgrade) return card;
-  const desc = POOL_UPGRADE_DESC[card.id];
-  return desc ? { ...card, upgrade: { ...card.upgrade, desc } } : card;
-});
+export const POOL_CARDS: readonly CardDef[] = RAW_POOL_CARDS.slice();
 
-export const CARDS: readonly CardDef[] = [...STARTER_CARDS, ...POOL_CARDS];
+export const CARDS: readonly CardDef[] = [...STARTER_CARDS.map(withText), ...POOL_CARDS.map(withText)];
 
 export { STARTER_CARDS, STARTER_DECK };
