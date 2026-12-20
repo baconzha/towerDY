@@ -1,7 +1,7 @@
 // 测试夹具：允许用自定义表构造 ContentPack，便于把数值固定成断言可算的值
 
 import { createContent, type ContentPack } from '../../assets/scripts/data/index';
-import { STARTER_DECK } from '../../assets/scripts/data/cards.starter';
+import { STARTER_DECK } from '../../assets/scripts/data/cards';
 import { CARDS } from '../../assets/scripts/data/cards';
 import { PLAYER, type PlayerDef } from '../../assets/scripts/data/battle';
 import { ENEMIES, type EnemyDef } from '../../assets/scripts/data/enemies';

@@ -2,7 +2,8 @@
 // 文件拆分按 GD errata E8：GD 的 10 张初始卡在 cards.starter.ts，GC 的 20 张池卡在 cards.pool.ts
 // 本文件只放契约类型与合并导出，避免双所有者改同一文件
 
-import { STARTER_CARDS, STARTER_DECK } from './cards.starter';
+import { STARTER_CARDS as STARTER_BASE, STARTER_DECK } from './cards.starter.base';
+import { STARTER_UPGRADES } from './cards.starter';
 import { POOL_CARDS as RAW_POOL_CARDS } from './cards.pool';
 import { CARD_TEXT } from './cards.text';
 
@@ -72,6 +73,14 @@ export const CARD_TARGETS: readonly CardTarget[] = ['enemy', 'self', 'none'];
 export const CARD_POOLS: readonly CardPool[] = ['starter', 'common', 'unlock'];
 export const KEYWORDS: readonly KeywordKey[] = ['strength', 'vulnerable', 'weak', 'poison'];
 
+// M-113：初始卡结构以 GD-03-cards.ts 为权威、升级数值以 GC 的 cards.starter.ts 为权威；
+// CD 只同步这两个文件并合并，不先删其中的 desc（由 GD/GC 各自删除）
+export const STARTER_CARDS: readonly CardDef[] = STARTER_BASE.map((card) => {
+  const upgrade = Object.prototype.hasOwnProperty.call(STARTER_UPGRADES, card.id) ? STARTER_UPGRADES[card.id] : card.upgrade;
+  // GD 权威表用 string[] 表达 keywords，契约侧收窄为 KeywordKey[]
+  return { ...card, keywords: card.keywords as KeywordKey[], upgrade: upgrade as CardUpgrade | null | undefined };
+});
+
 // M-113：池卡表以 GC 的 cards.pool.ts 为权威，CD 不原地改该文件；
 // 这里只叠加 GD 的 upgrade.desc（文案），GC 出新快照时可整体替换。
 // C 方案（审核裁定）：文案唯一来源 data/card-text.csv → cards.text.ts
@@ -88,4 +97,4 @@ export const POOL_CARDS: readonly CardDef[] = RAW_POOL_CARDS.slice();
 
 export const CARDS: readonly CardDef[] = [...STARTER_CARDS.map(withText), ...POOL_CARDS.map(withText)];
 
-export { STARTER_CARDS, STARTER_DECK };
+export { STARTER_DECK };

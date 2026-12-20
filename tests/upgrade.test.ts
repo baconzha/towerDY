@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { CARDS, POOL_CARDS } from '../assets/scripts/data/cards';
-import { STARTER_CARDS, STARTER_DECK } from '../assets/scripts/data/cards.starter';
+import { STARTER_CARDS, STARTER_DECK } from '../assets/scripts/data/cards';
 import { canUpgradeCard, campfireUpgradeAvailability, UPGRADE_TEXT, upgradeTargets } from '../assets/scripts/battle/upgrade';
 import { lintCards } from '../tools/lint-data/index';
 
