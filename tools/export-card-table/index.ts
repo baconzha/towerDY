@@ -5,6 +5,12 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { CARDS, type CardDef } from '../../assets/scripts/data/cards';
+import { DATA_VERSION } from '../../assets/scripts/data/index';
+import { CARD_TEXT_SOURCE_HASH } from '../../assets/scripts/data/cards.text';
+
+// E18：AU 需要的全部展示字段；少一列 lint 报错
+export const CARD_TABLE_COLUMNS = ['id', 'name', 'cost', 'desc', 'rarity', 'type', 'keywords', 'upgrade'] as const;
+export type CardTableColumn = (typeof CARD_TABLE_COLUMNS)[number];
 
 export interface CardRow {
   id: string;
@@ -36,13 +42,34 @@ export function cardRows(cards: readonly CardDef[] = CARDS): CardRow[] {
   }));
 }
 
+// 展示字段自检：缺列、空 id/name、缺文案都算错误（keywords/upgrade 允许 '—'）
+export function validateCardTableRows(rows: readonly CardRow[]): string[] {
+  const errors: string[] = [];
+  const required: CardTableColumn[] = ['id', 'name', 'cost', 'desc', 'rarity', 'type', 'keywords', 'upgrade'];
+  for (const column of required) {
+    if (CARD_TABLE_COLUMNS.indexOf(column) < 0) errors.push(`导出缺列: ${column}`);
+  }
+  if (rows.length === 0) errors.push('导出 0 行');
+  for (const row of rows) {
+    for (const column of required) {
+      const value = row[column as keyof CardRow];
+      if (value === undefined) errors.push(`行 ${row.id || '?'} 缺字段: ${column}`);
+    }
+    if (!row.id) errors.push('存在空 id 行');
+    if (!row.name) errors.push(`行 ${row.id} 缺卡名`);
+    if (!row.desc) errors.push(`行 ${row.id} 缺描述`);
+    if (String(row.cost).length === 0) errors.push(`行 ${row.id} 缺费用`);
+  }
+  return errors;
+}
+
 function csvCell(value: string | number): string {
   return `"${String(value).replace(/"/g, '""')}"`;
 }
 
 export function toCsv(rows: readonly CardRow[]): string {
-  const header = 'id,name,cost,desc,rarity,type,keywords,upgrade';
-  return [header, ...rows.map((r) => [r.id, r.name, r.cost, r.desc, r.rarity, r.type, r.keywords, r.upgrade].map(csvCell).join(','))].join('\n') + '\n';
+  const header = CARD_TABLE_COLUMNS.join(',');
+  return [header, ...rows.map((r) => CARD_TABLE_COLUMNS.map((column) => csvCell(r[column])).join(','))].join('\n') + '\n';
 }
 
 export function toMarkdown(rows: readonly CardRow[]): string {
@@ -56,7 +83,7 @@ export function toMarkdown(rows: readonly CardRow[]): string {
     '|---:|---|---|---:|---|---|---|---|---|',
     ...rows.map((r, i) => `| ${i + 1} | \`${r.id}\` | ${r.name} | ${r.cost} | ${r.type} | ${r.rarity} | ${r.desc} | ${r.keywords} | ${r.upgrade} |`),
     '',
-    `共 ${rows.length} 张。`,
+    `共 ${rows.length} 张；dataVersion=${DATA_VERSION}；textHash=${CARD_TEXT_SOURCE_HASH}。`,
   ].join('\n') + '\n';
 }
 
@@ -77,6 +104,12 @@ function main(): void {
     return;
   }
   const rows = cardRows();
+  const errors = validateCardTableRows(rows);
+  if (errors.length > 0) {
+    for (const error of errors) console.error(`导出自检失败: ${error}`);
+    process.exitCode = 1;
+    return;
+  }
   mkdirSync(out, { recursive: true });
   writeFileSync(join(out, 'AU-卡数据表.md'), toMarkdown(rows));
   writeFileSync(join(out, 'AU-卡数据表.csv'), toCsv(rows));

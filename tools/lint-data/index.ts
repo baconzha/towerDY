@@ -2,8 +2,12 @@
 // 用法：npm run lint:data [-- --json]；有非法项时退出码 1
 // RV-03 用它复核 GD/GC 交付的表；遗物 hook 白名单（CD-11 / GC-02）也走这里
 
+import { spawnSync } from 'node:child_process';
 import { HOOK_WHITELIST, type HookName } from '../../assets/scripts/battle/hooks';
 import { BUFF_KEYS, DEBUFF_KEYS } from '../../assets/scripts/battle/status';
+import { CARD_TEXT } from '../../assets/scripts/data/cards.text';
+import type { CardDef } from '../../assets/scripts/data/cards';
+import { CARD_TABLE_COLUMNS, cardRows, validateCardTableRows } from '../export-card-table/index';
 import {
   CARD_FIELDS,
   CARD_POOLS,
@@ -389,13 +393,59 @@ export function lintRelicTable(relics: readonly RelicLike[]): Issue[] {
   return issues;
 }
 
+// C 方案：文案唯一来源 data/card-text.csv，cards.text.ts 由 codegen 生成
+export function lintCardText(
+  cards: readonly CardDef[],
+  text: Readonly<Record<string, { desc: string; upgradeDesc?: string }>>,
+): Issue[] {
+  const issues: Issue[] = [];
+  const ids = new Set(cards.map((card) => card.id));
+  for (const card of cards) {
+    const entry = text[card.id];
+    if (!entry || !entry.desc) {
+      issues.push({ where: `text.${card.id}`, message: '文案缺失：data/card-text.csv 里没有 desc' });
+      continue;
+    }
+    if (card.upgrade && typeof card.upgrade === 'object' && !entry.upgradeDesc) {
+      issues.push({ where: `text.${card.id}`, message: '升级文案缺失：卡可升级但没有 upgrade.desc' });
+    }
+    if (card.upgrade === null && entry.upgradeDesc) {
+      issues.push({ where: `text.${card.id}`, message: '不可升级卡（upgrade:null）不应有 upgrade.desc' });
+    }
+  }
+  for (const id of Object.keys(text)) {
+    if (!ids.has(id)) issues.push({ where: `text.${id}`, message: '文案表存在卡表里没有的 id' });
+  }
+  return issues;
+}
+
+// E18：AU 展示字段自检（keywords / upgrade 缺一列即 error）
+export function lintCardTable(): Issue[] {
+  const issues: Issue[] = [];
+  for (const column of ['keywords', 'upgrade']) {
+    if (CARD_TABLE_COLUMNS.indexOf(column as never) < 0) {
+      issues.push({ where: 'AU-卡数据表', message: `导出缺列: ${column}` });
+    }
+  }
+  for (const message of validateCardTableRows(cardRows())) {
+    issues.push({ where: 'AU-卡数据表', message });
+  }
+  return issues;
+}
+
 export function lintContent(input: {
   cards: unknown;
   player: unknown;
   enemies: unknown;
   starterDeck: unknown;
 }): Issue[] {
-  const issues = [...lintCards(input.cards), ...lintPlayer(input.player), ...lintEnemies(input.enemies)];
+  const issues = [
+    ...lintCards(input.cards),
+    ...lintPlayer(input.player),
+    ...lintEnemies(input.enemies),
+    ...lintCardText(CARDS, CARD_TEXT),
+    ...lintCardTable(),
+  ];
   if (!Array.isArray(input.starterDeck)) {
     issues.push({ where: 'starterDeck', message: '初始牌组必须是数组' });
     return issues;
@@ -414,6 +464,11 @@ export function lintContent(input: {
 
 function main(): void {
   const issues = lintContent({ cards: CARDS, player: PLAYER, enemies: ENEMIES, starterDeck: STARTER_DECK });
+  // 生成物一致性：cards.text.ts 必须等于 data/card-text.csv 的 codegen 结果
+  const check = spawnSync(process.execPath, ['tools/gen-card-text/index.js', '--check'], { encoding: 'utf8' });
+  if (check.status !== 0) {
+    issues.push({ where: 'cards.text.ts', message: '生成物与 data/card-text.csv 不一致（运行 npm run build:data）' });
+  }
   const asJson = process.argv.slice(2).indexOf('--json') >= 0;
   if (asJson) {
     console.log(JSON.stringify({ ok: issues.length === 0, issues }, null, 2));
