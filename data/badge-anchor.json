@@ -1,0 +1,54 @@
+{
+ "version": "au-m81-badge-v1",
+ "note": "角标为独立 sprite 层，不烧进整卡；由 CD 在卡 prefab 上层按 anchor 挂载",
+ "anchor": {
+  "x": 300,
+  "y": 8,
+  "w": 44,
+  "h": 44,
+  "origin": "top-left"
+ },
+ "cardSize": {
+  "w": 360,
+  "h": 504
+ },
+ "sprites": {
+  "upgradable": "frames/ui_card_badge_upgradable.png",
+  "upgraded": "frames/ui_card_badge_upgraded.png"
+ },
+ "showWhen": "CardDef.upgrade 为对象；为 null 不挂载（M-95）",
+ "notUpgradable": [
+  "tactics"
+ ],
+ "upgradable": [
+  "strike",
+  "quick_slash",
+  "sweep",
+  "sunder",
+  "heavy_slash",
+  "defend",
+  "iron_wall",
+  "brace",
+  "steady",
+  "sunder_wave",
+  "armor_crush",
+  "shield_bash",
+  "press",
+  "venom_edge",
+  "toxic_thrust",
+  "quick_stab",
+  "double_cut",
+  "bone_break",
+  "execution",
+  "war_cry",
+  "whetstone",
+  "rage_breath",
+  "intimidate",
+  "toxic_cloud",
+  "expose",
+  "bulwark_stance",
+  "second_wind",
+  "feint",
+  "war_plan"
+ ]
+}
