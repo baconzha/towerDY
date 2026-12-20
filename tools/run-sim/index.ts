@@ -1,6 +1,6 @@
 // 跑分 CLI（CD-04）：node 批量对局，输出 JSON
-// 用法：npm run sim -- --seed 1 --runs 100 --policy greedy [--out report.json]
-// 判定同 seed 一致性看 summary.digest 与 runs 数组
+// 用法：npm run sim -- --seed 1 --runs 100 --policy greedy [--out report.json] [--build 名称] [--twice]
+// --twice：同一进程内跑两轮，输出 determinism 块；两轮不一致时退出码 1（RNG-01 入口）
 
 import { createHash } from 'node:crypto';
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -44,10 +44,18 @@ export interface SimReport {
     runs: number;
     policy: PolicyName;
     build: string;
+    twice: boolean;
     generatedAt: string;
   };
   runs: RunResult[];
   summary: SimSummary;
+  // 仅 --twice 时出现：同 seed 两轮逐字段对比
+  determinism?: {
+    same: boolean;
+    runsEqual: boolean;
+    digestA: string;
+    digestB: string;
+  };
 }
 
 const MAX_TURNS = 200;
@@ -139,6 +147,7 @@ export function simulate(
   content: ContentPack = CONTENT,
   enemyIds?: readonly string[],
   build = '',
+  twice = false,
 ): SimReport {
   const results: RunResult[] = [];
   for (let i = 0; i < runs; i++) {
@@ -160,6 +169,7 @@ export function simulate(
       runs,
       policy,
       build,
+      twice,
       generatedAt: new Date().toISOString(),
     },
     runs: results,
