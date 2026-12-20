@@ -7,8 +7,6 @@ import type { CardDef, CardPool, CardRarity, CardTarget, CardType, CardUpgrade, 
 interface StarterCardInput {
   id: string;
   name: string;
-  // C 方案：文案在 data/card-text.csv，codegen 后由 cards.ts 注入
-  desc?: string;
   type: CardType;
   cost: number;
   effects: Effect[];
