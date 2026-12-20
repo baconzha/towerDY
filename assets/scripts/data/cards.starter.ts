@@ -48,8 +48,9 @@ export const STARTER_CARDS: readonly CardDef[] = [
     effects: [{ kind: 'damage', value: 6 }],
     pool: 'starter',
     // GC-01 D16 定稿（M-81：初始卡允许升级，每卡每局 1 次）
-    upgrade:   {
+    upgrade: {
     effects: [{ kind: 'damage', value: 9 }],
+    desc: '造成9点伤害。',
   },
   }),
   card({
@@ -62,8 +63,9 @@ export const STARTER_CARDS: readonly CardDef[] = [
     effects: [{ kind: 'damage', value: 4 }],
     pool: 'starter',
     // GC-01 D16 定稿（M-81：初始卡允许升级，每卡每局 1 次）
-    upgrade:   {
+    upgrade: {
     effects: [{ kind: 'damage', value: 5 }],
+    desc: '造成5点伤害。',
   },
   }),
   card({
@@ -76,8 +78,9 @@ export const STARTER_CARDS: readonly CardDef[] = [
     effects: [{ kind: 'damage', value: 2, hit: 3 }],
     pool: 'starter',
     // GC-01 D16 定稿（M-81：初始卡允许升级，每卡每局 1 次）
-    upgrade:   {
+    upgrade: {
     effects: [{ kind: 'damage', value: 3, hit: 3 }],
+    desc: '造成3点伤害，共3次。',
   },
   }),
   card({
@@ -94,11 +97,12 @@ export const STARTER_CARDS: readonly CardDef[] = [
     keywords: ['vulnerable'],
     pool: 'starter',
     // GC-01 D16 定稿（M-81：初始卡允许升级，每卡每局 1 次）
-    upgrade:   {
+    upgrade: {
     effects: [
       { kind: 'damage', value: 5 },
       { kind: 'debuff', key: 'vulnerable', value: 1 },
     ],
+    desc: '造成5点伤害，施加1层易伤。',
   },
   }),
   card({
@@ -111,8 +115,9 @@ export const STARTER_CARDS: readonly CardDef[] = [
     effects: [{ kind: 'damage', value: 14 }],
     pool: 'starter',
     // GC-01 D16 定稿（M-81：初始卡允许升级，每卡每局 1 次）
-    upgrade:   {
+    upgrade: {
     effects: [{ kind: 'damage', value: 18 }],
+    desc: '造成18点伤害。',
   },
   }),
   card({
@@ -125,8 +130,9 @@ export const STARTER_CARDS: readonly CardDef[] = [
     effects: [{ kind: 'block', value: 5 }],
     pool: 'starter',
     // GC-01 D16 定稿（M-81：初始卡允许升级，每卡每局 1 次）
-    upgrade:   {
+    upgrade: {
     effects: [{ kind: 'block', value: 7 }],
+    desc: '获得7点护甲。',
   },
   }),
   card({
@@ -139,8 +145,9 @@ export const STARTER_CARDS: readonly CardDef[] = [
     effects: [{ kind: 'block', value: 10 }],
     pool: 'starter',
     // GC-01 D16 定稿（M-81：初始卡允许升级，每卡每局 1 次）
-    upgrade:   {
+    upgrade: {
     effects: [{ kind: 'block', value: 14 }],
+    desc: '获得14点护甲。',
   },
   }),
   card({
@@ -153,8 +160,9 @@ export const STARTER_CARDS: readonly CardDef[] = [
     effects: [{ kind: 'block', value: 3 }],
     pool: 'starter',
     // GC-01 D16 定稿（M-81：初始卡允许升级，每卡每局 1 次）
-    upgrade:   {
+    upgrade: {
     effects: [{ kind: 'block', value: 4 }],
+    desc: '获得4点护甲。',
   },
   }),
   card({
@@ -170,11 +178,12 @@ export const STARTER_CARDS: readonly CardDef[] = [
     ],
     pool: 'starter',
     // GC-01 D16 定稿（M-81：初始卡允许升级，每卡每局 1 次）
-    upgrade:   {
+    upgrade: {
     effects: [
       { kind: 'block', value: 6 },
       { kind: 'draw', value: 1 },
     ],
+    desc: '获得6点护甲，抽1张牌。',
   },
   }),
   card({
