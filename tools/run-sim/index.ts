@@ -140,15 +140,18 @@ export function runSeed(baseSeed: number, index: number): number {
   return mixSeed(((baseSeed >>> 0) ^ Math.imul(index + 1, 0x9e3779b1)) >>> 0);
 }
 
-export function simulate(
+interface BatchResult {
+  runs: RunResult[];
+  summary: SimSummary;
+}
+
+function runBatch(
   baseSeed: number,
   runs: number,
   policy: PolicyName,
-  content: ContentPack = CONTENT,
+  content: ContentPack,
   enemyIds?: readonly string[],
-  build = '',
-  twice = false,
-): SimReport {
+): BatchResult {
   const results: RunResult[] = [];
   for (let i = 0; i < runs; i++) {
     const result = simulateRun({ seed: runSeed(baseSeed, i), content, policy, enemyIds });
@@ -162,16 +165,6 @@ export function simulate(
   const avgHpLeft = results.reduce((sum, r) => sum + r.hpLeft, 0) / Math.max(results.length, 1);
   const digest = createHash('sha256').update(JSON.stringify(results)).digest('hex');
   return {
-    meta: {
-      tool: 'run-sim',
-      dataVersion: DATA_VERSION,
-      seed: baseSeed,
-      runs,
-      policy,
-      build,
-      twice,
-      generatedAt: new Date().toISOString(),
-    },
     runs: results,
     summary: {
       wins,
@@ -183,6 +176,44 @@ export function simulate(
       digest,
     },
   };
+}
+
+export function simulate(
+  baseSeed: number,
+  runs: number,
+  policy: PolicyName,
+  content: ContentPack = CONTENT,
+  enemyIds?: readonly string[],
+  build = '',
+  twice = false,
+): SimReport {
+  const first = runBatch(baseSeed, runs, policy, content, enemyIds);
+  const report: SimReport = {
+    meta: {
+      tool: 'run-sim',
+      dataVersion: DATA_VERSION,
+      seed: baseSeed,
+      runs,
+      policy,
+      build,
+      twice,
+      generatedAt: new Date().toISOString(),
+    },
+    runs: first.runs,
+    summary: first.summary,
+  };
+  // RNG-01：同进程再跑一轮，逐字段比对（digest 覆盖 runs 全部字段）
+  if (twice) {
+    const second = runBatch(baseSeed, runs, policy, content, enemyIds);
+    const runsEqual = JSON.stringify(first.runs) === JSON.stringify(second.runs);
+    report.determinism = {
+      same: runsEqual && first.summary.digest === second.summary.digest,
+      runsEqual,
+      digestA: first.summary.digest,
+      digestB: second.summary.digest,
+    };
+  }
+  return report;
 }
 
 function readArg(argv: readonly string[], name: string, fallback: string): string {
@@ -213,8 +244,10 @@ function main(): void {
     process.exitCode = 2;
     return;
   }
+  // --twice：同进程跑两轮，供 QA 的 RNG-01 双轮一致性检查
+  const twice = argv.indexOf('--twice') >= 0;
   // --build 标记用于按 GD-10 六套 Build 分组统计（D18 前接入正式 Build 判定）
-  const report = simulate(seed, Math.floor(runs), policy, CONTENT, enemyIds, build);
+  const report = simulate(seed, Math.floor(runs), policy, CONTENT, enemyIds, build, twice);
   const json = JSON.stringify(report, null, 2);
   if (out) {
     mkdirSync(dirname(out) || '.', { recursive: true });
@@ -223,8 +256,10 @@ function main(): void {
     console.log(
       `runs=${report.meta.runs} seed=${seed} policy=${policy} win=${s.wins} lose=${s.losses} ` +
         `timeout=${s.timeouts} winRate=${(s.winRate * 100).toFixed(1)}% avgTurns=${s.avgTurns.toFixed(1)}` +
-        ` build=${build || '-'} digest=${s.digest}`,
+        ` build=${build || '-'} digest=${s.digest}` +
+        (report.determinism ? ` twice=${report.determinism.same ? 'same' : 'MISMATCH'}` : ''),
     );
+    if (report.determinism && !report.determinism.same) process.exitCode = 1;
     return;
   }
   console.log(json);
