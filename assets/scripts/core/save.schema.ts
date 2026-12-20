@@ -90,6 +90,31 @@ export function isSaveV1(data: unknown): data is SaveV1 {
   return value.version === SAVE_VERSION && typeof value.seed === 'number' && isReplayData(value.replay);
 }
 
+// SAV-03：坏档校验返回可读原因，供 save.ts 兜底（不静默吞错）
+export interface SaveCheck {
+  ok: boolean;
+  reason?: string;
+}
+
+export function validateSave(data: unknown): SaveCheck {
+  if (typeof data !== 'object' || data === null) return { ok: false, reason: '存档不是对象' };
+  const value = data as Record<string, unknown>;
+  if (typeof value.version !== 'number') return { ok: false, reason: 'version 缺失或不是数字' };
+  if (value.version !== SAVE_VERSION) return { ok: false, reason: `version 不支持: ${value.version}` };
+  if (typeof value.seed !== 'number') return { ok: false, reason: 'seed 缺失或不是数字' };
+  if (!isReplayData(value.replay)) return { ok: false, reason: 'replay 结构非法（需 seed/streams/cursors/actions）' };
+  if (value.run !== null && value.run !== undefined) {
+    const run = value.run as Record<string, unknown>;
+    if (!Array.isArray(run.deck) || run.deck.some((id) => typeof id !== 'string')) {
+      return { ok: false, reason: 'run.deck 必须是字符串数组' };
+    }
+    for (const key of ['hp', 'maxHp', 'gold', 'nodeIndex']) {
+      if (typeof run[key] !== 'number') return { ok: false, reason: `run.${key} 必须是数字` };
+    }
+  }
+  return { ok: true };
+}
+
 export function needsMigration(version: number): boolean {
   return version < SAVE_VERSION;
 }

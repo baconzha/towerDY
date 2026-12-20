@@ -1,12 +1,12 @@
 // @generated 勿手改 —— 源：data/card-text.csv，生成器：tools/gen-card-text/index.js
-// 本轮 59 键（30 条基础 desc + 29 条 upgrade.desc）；源 hash 52e7ae564160965f
+// 本轮 59 键（30 条基础 desc + 29 条 upgrade.desc）；源 hash 7a58a01f0aad44cd
 
 export interface CardText {
   desc: string;
   upgradeDesc?: string;
 }
 
-export const CARD_TEXT_SOURCE_HASH = '52e7ae564160965f';
+export const CARD_TEXT_SOURCE_HASH = '7a58a01f0aad44cd';
 
 export const CARD_TEXT: Readonly<Record<string, CardText>> = {
   strike: { desc: "造成6点伤害。", upgradeDesc: "造成9点伤害。" },

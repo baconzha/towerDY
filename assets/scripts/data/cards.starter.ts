@@ -25,7 +25,6 @@ function card(input: StarterCardInput): CardDef {
   return {
     id: input.id,
     name: input.name,
-    desc: input.desc ?? '',
     type: input.type,
     cost: input.cost,
     rarity: input.rarity ?? 'common',

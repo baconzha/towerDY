@@ -36,7 +36,7 @@ export function cardRows(cards: readonly CardDef[] = CARDS): CardRow[] {
     cost: card.cost,
     type: card.type,
     rarity: card.rarity,
-    desc: card.desc,
+    desc: card.desc ?? '',
     keywords: card.keywords.length > 0 ? card.keywords.join('/') : '—',
     upgrade: upgradeText(card),
   }));

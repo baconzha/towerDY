@@ -36,7 +36,8 @@ export const UPGRADE_FIELDS: readonly string[] = ['cost', 'effects', 'exhaust', 
 export interface CardDef {
   id: string;
   name: string;
-  desc: string;
+  // 裁 C：文案外置到 data/card-text.csv，由 cards.ts 装配时注入；原始表可省略
+  desc?: string;
   type: CardType;
   cost: number;
   rarity: CardRarity;
@@ -77,7 +78,8 @@ export const KEYWORDS: readonly KeywordKey[] = ['strength', 'vulnerable', 'weak'
 // 这里只做注入，不在 .ts 卡表里保留文案；缺失由 lint 报错
 function withText(card: CardDef): CardDef {
   const text = CARD_TEXT[card.id];
-  const desc = text?.desc ?? card.desc;
+  if (!text) throw new Error(`卡牌文案缺失（data/card-text.csv）: ${card.id}`);
+  const desc = text.desc;
   const upgrade = card.upgrade
     ? text?.upgradeDesc
       ? { ...card.upgrade, desc: text.upgradeDesc }

@@ -4,13 +4,15 @@
  * 单一事实源（解 id 双源，见 GC-01 §9）：
  *   data/cards.ts       契约（CardDef/Effect/Keyword/CardUpgrade）+ 初始 10 张（GD 维护）
  *   data/cards.pool.ts  池卡 20 张（本文件：GC 写 cost/rarity/effects/keywords/upgrade，
- *                       GD 在 D16 回填 name/desc/type/target/pool；本文件已按 GD-03b 结构预填）
+ *                       GD 在 D16 回填 name/type/target/pool；本文件已按 GD-03b 结构预填）
+ *   GC-01-池卡数值.csv  文案载体（裁 C）：desc / up_desc 两列由 GD 维护，.ts 不再含 desc
  *   data/index.ts       CARDS = [...STARTER_CARDS, ...POOL_CARDS] + 运行时 id 唯一性断言
  *
  * 三条不可协商：
  *   1. id 全局唯一，上线后永不复用；两文件不得出现同一 id（lint:data 校验）。
  *   2. 效果结构由 GD-03b 锁定；GC 只改数值，改结构须走变更单。
- *   3. desc 的数字必须与 effects 一致（本文件已按 effects 自动渲染，改数值必须同步改 desc）。
+ *   3. **desc 已移出本文件**（裁 C）：文案在 GC-01-池卡数值.csv 的 desc / up_desc 列，
+ *      CD 合并时按 id 注入；改数值必须同步改 CSV 的 desc 数字（verify-pool.py 会校验一致性）。
  */
 import type { CardDef } from './cards';
 
@@ -18,7 +20,6 @@ export const POOL_CARDS: CardDef[] = [
   {
     id: 'sunder_wave',
     name: '碎甲',
-    desc: '造成3点伤害，施加1层易伤。',
     type: 'attack',
     cost: 1,
     rarity: 'common',
@@ -39,7 +40,6 @@ export const POOL_CARDS: CardDef[] = [
   {
     id: 'armor_crush',
     name: '卸甲',
-    desc: '造成11点伤害，施加1层易伤。',
     type: 'attack',
     cost: 2,
     rarity: 'rare',
@@ -60,7 +60,6 @@ export const POOL_CARDS: CardDef[] = [
   {
     id: 'shield_bash',
     name: '盾击',
-    desc: '造成5点伤害，施加1层虚弱。',
     type: 'attack',
     cost: 1,
     rarity: 'common',
@@ -81,7 +80,6 @@ export const POOL_CARDS: CardDef[] = [
   {
     id: 'press',
     name: '压制',
-    desc: '造成8点伤害，施加3层虚弱。',
     type: 'attack',
     cost: 2,
     rarity: 'uncommon',
@@ -102,7 +100,6 @@ export const POOL_CARDS: CardDef[] = [
   {
     id: 'venom_edge',
     name: '淬毒',
-    desc: '造成2点伤害，施加2层中毒。',
     type: 'attack',
     cost: 1,
     rarity: 'common',
@@ -123,7 +120,6 @@ export const POOL_CARDS: CardDef[] = [
   {
     id: 'toxic_thrust',
     name: '毒刺',
-    desc: '造成5点伤害，施加4层中毒。',
     type: 'attack',
     cost: 2,
     rarity: 'uncommon',
@@ -144,7 +140,6 @@ export const POOL_CARDS: CardDef[] = [
   {
     id: 'quick_stab',
     name: '快刺',
-    desc: '造成3点伤害。',
     type: 'attack',
     cost: 0,
     rarity: 'common',
@@ -159,7 +154,6 @@ export const POOL_CARDS: CardDef[] = [
   {
     id: 'double_cut',
     name: '连斩',
-    desc: '造成3点伤害，共2次。',
     type: 'attack',
     cost: 1,
     rarity: 'common',
@@ -174,7 +168,6 @@ export const POOL_CARDS: CardDef[] = [
   {
     id: 'bone_break',
     name: '碎骨',
-    desc: '造成15点伤害。',
     type: 'attack',
     cost: 2,
     rarity: 'uncommon',
@@ -189,7 +182,6 @@ export const POOL_CARDS: CardDef[] = [
   {
     id: 'execution',
     name: '处决',
-    desc: '造成28点伤害，消耗。',
     type: 'attack',
     cost: 3,
     rarity: 'rare',
@@ -205,7 +197,6 @@ export const POOL_CARDS: CardDef[] = [
   {
     id: 'war_cry',
     name: '战吼',
-    desc: '获得3点力量。',
     // M-93 / M-100：MVP 唯一 power 卡。语义三规则（CD 按此实现 + 2 条单测）：
     // ① effects 在打出瞬间结算一次，走与 skill 相同的结算路径；
     // ② 打出后离场，不进弃牌堆、不再被抽到（M-100 建议直接进 exhaust 区，零新增 zone）；
@@ -225,7 +216,6 @@ export const POOL_CARDS: CardDef[] = [
   {
     id: 'whetstone',
     name: '磨砺',
-    desc: '获得1点力量，4点护甲。',
     type: 'skill',
     cost: 1,
     rarity: 'rare',
@@ -246,7 +236,6 @@ export const POOL_CARDS: CardDef[] = [
   {
     id: 'rage_breath',
     name: '怒息',
-    desc: '获得2点力量，抽2张牌。',
     type: 'skill',
     cost: 2,
     rarity: 'uncommon',
@@ -267,7 +256,6 @@ export const POOL_CARDS: CardDef[] = [
   {
     id: 'intimidate',
     name: '威吓',
-    desc: '施加3层虚弱。',
     type: 'skill',
     cost: 1,
     rarity: 'common',
@@ -282,7 +270,6 @@ export const POOL_CARDS: CardDef[] = [
   {
     id: 'toxic_cloud',
     name: '毒雾',
-    desc: '施加6层中毒。',
     type: 'skill',
     cost: 2,
     rarity: 'uncommon',
@@ -297,7 +284,6 @@ export const POOL_CARDS: CardDef[] = [
   {
     id: 'expose',
     name: '破绽',
-    desc: '施加4层易伤。',
     type: 'skill',
     cost: 2,
     rarity: 'rare',
@@ -312,7 +298,6 @@ export const POOL_CARDS: CardDef[] = [
   {
     id: 'bulwark_stance',
     name: '铁壁架势',
-    desc: '获得12点护甲。',
     type: 'skill',
     cost: 2,
     rarity: 'common',
@@ -327,7 +312,6 @@ export const POOL_CARDS: CardDef[] = [
   {
     id: 'second_wind',
     name: '再起',
-    desc: '获得5点护甲，抽1张牌。',
     type: 'skill',
     cost: 1,
     rarity: 'common',
@@ -348,7 +332,6 @@ export const POOL_CARDS: CardDef[] = [
   {
     id: 'feint',
     name: '佯攻',
-    desc: '抽1张牌，获得1点护甲。',
     type: 'skill',
     cost: 0,
     rarity: 'common',
@@ -369,7 +352,6 @@ export const POOL_CARDS: CardDef[] = [
   {
     id: 'war_plan',
     name: '谋定',
-    desc: '抽3张牌。',
     type: 'skill',
     cost: 1,
     rarity: 'uncommon',

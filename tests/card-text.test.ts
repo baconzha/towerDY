@@ -28,7 +28,7 @@ test('生成物与源一致（node tools/gen-card-text/index.js --check）', () 
 test('合并后 30 张卡都有 desc，升级卡都有 upgrade.desc', () => {
   assert.equal(CARDS.length, 30);
   for (const card of CARDS) {
-    assert.ok(card.desc.length > 0, `${card.id} 缺 desc`);
+    assert.ok((card.desc ?? '').length > 0, `${card.id} 缺 desc`);
     if (card.upgrade && typeof card.upgrade === 'object') {
       assert.ok((card.upgrade.desc ?? '').length > 0, `${card.id} 缺 upgrade.desc`);
     }

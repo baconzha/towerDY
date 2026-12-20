@@ -56,16 +56,16 @@ function loadSource() {
   const raw = readFileSync(CSV_PATH, 'utf8');
   const lines = parseCsv(raw);
   const [header, ...body] = lines;
-  if (!header || header.join(',') !== 'id,field,text') {
-    throw new Error('card-text.csv 表头必须是 id,field,text');
+  // 源格式（GD-03c）：id,desc,upgrade_desc；upgrade_desc 为空 = 设计上不可升
+  if (!header || header.join(',') !== 'id,desc,upgrade_desc') {
+    throw new Error('card-text.csv 表头必须是 id,desc,upgrade_desc（GD-03c 格式）');
   }
   const map = new Map();
-  for (const [id, field, text] of body) {
-    if (!id || !field || !text) throw new Error(`文案行不完整: ${JSON.stringify([id, field, text])}`);
-    if (field !== 'desc' && field !== 'upgrade.desc') throw new Error(`未知字段: ${field}（仅允许 desc / upgrade.desc）`);
-    const key = `${id}:${field}`;
-    if (map.has(key)) throw new Error(`重复文案键: ${key}`);
-    map.set(key, text);
+  for (const [id, desc, upgradeDesc] of body) {
+    if (!id || !desc) throw new Error(`文案行不完整: ${JSON.stringify([id, desc, upgradeDesc])}`);
+    if (map.has(`${id}:desc`)) throw new Error(`重复卡牌文案: ${id}`);
+    map.set(`${id}:desc`, desc);
+    if (upgradeDesc) map.set(`${id}:upgrade.desc`, upgradeDesc);
   }
   return { raw, map };
 }
