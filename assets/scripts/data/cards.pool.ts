@@ -100,7 +100,6 @@ export const POOL_CARDS: CardDef[] = [
     },
   },
   {
-    // 审核最终裁定：venom_blade → venom_edge（避开遗物 relic_venom_flask）
     id: 'venom_edge',
     name: '淬毒',
     desc: '造成2点伤害，施加2层中毒。',
@@ -207,7 +206,12 @@ export const POOL_CARDS: CardDef[] = [
     id: 'war_cry',
     name: '战吼',
     desc: '获得3点力量。',
-    type: 'power', // 裁定 A / M-102：打出结算一次、力量常驻；power 卡打出后进消耗区
+    // M-93 / M-100：MVP 唯一 power 卡。语义三规则（CD 按此实现 + 2 条单测）：
+    // ① effects 在打出瞬间结算一次，走与 skill 相同的结算路径；
+    // ② 打出后离场，不进弃牌堆、不再被抽到（M-100 建议直接进 exhaust 区，零新增 zone）；
+    // ③ 不周期性重复施加 —— M-11 的「回合开始结算 1 次」只适用于持续型 buff，不适用于「获得 N 点力量」。
+    // 数值：DE 12.0 / 倍率 1.00，不因转 power 调整。
+    type: 'power',
     cost: 2,
     rarity: 'uncommon',
     target: 'self',
