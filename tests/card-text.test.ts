@@ -9,15 +9,17 @@ import { shouldShowUpgradeBadge } from '../assets/scripts/ui/cardBadge';
 import { CARD_TABLE_COLUMNS } from '../tools/export-card-table/index';
 import { lintCardTable, lintCardText } from '../tools/lint-data/index';
 
-test('cards.text.ts 覆盖 59 键：30 条 desc + 29 条 upgrade.desc', () => {
-  const ids = Object.keys(CARD_TEXT);
-  assert.equal(ids.length, 30);
-  const upgradeKeys = ids.filter((id) => CARD_TEXT[id].upgradeDesc !== undefined);
-  assert.equal(upgradeKeys.length, 29);
-  assert.equal(ids.length + upgradeKeys.length, 59);
+test('cards.text.ts 覆盖 59 键：card.<id> 30 条 + card.<id>.upgrade 29 条', () => {
+  const keys = Object.keys(CARD_TEXT);
+  assert.equal(keys.length, 59);
+  const base = keys.filter((key) => /^card\.[^.]+$/.test(key));
+  const upgrades = keys.filter((key) => key.endsWith('.upgrade'));
+  assert.equal(base.length, 30);
+  assert.equal(upgrades.length, 29);
   assert.equal(CARD_TEXT_SOURCE_HASH.length, 16);
-  // tactics 设计不可升，不应有 upgradeDesc
-  assert.equal(CARD_TEXT.tactics.upgradeDesc, undefined);
+  // tactics 设计不可升，不应有 upgrade 键
+  assert.equal(CARD_TEXT['card.tactics.upgrade'], undefined);
+  assert.ok(CARD_TEXT['card.tactics'].length > 0);
 });
 
 test('生成物与源一致（node tools/gen-card-text/index.js --check）', () => {
@@ -38,11 +40,11 @@ test('合并后 30 张卡都有 desc，升级卡都有 upgrade.desc', () => {
 test('文案 lint：缺 desc / 未知 id / 不可升却带 upgradeDesc 都报错', () => {
   assert.deepEqual(lintCardText(CARDS, CARD_TEXT), []);
   const text = { ...CARD_TEXT };
-  delete text.strike;
+  delete text['card.strike'];
   assert.ok(lintCardText(CARDS, text).some((issue) => issue.message.includes('文案缺失')));
-  const unknown = { ...CARD_TEXT, ghost_card: { desc: '不存在。' } };
+  const unknown = { ...CARD_TEXT, 'card.ghost_card': '不存在。' };
   assert.ok(lintCardText(CARDS, unknown).some((issue) => issue.message.includes('没有的 id')));
-  const badTactics = { ...CARD_TEXT, tactics: { desc: CARD_TEXT.tactics.desc, upgradeDesc: '抽3张牌。' } };
+  const badTactics = { ...CARD_TEXT, 'card.tactics.upgrade': '抽3张牌。' };
   assert.ok(lintCardText(CARDS, badTactics).some((issue) => issue.message.includes('不应有 upgrade.desc')));
 });
 

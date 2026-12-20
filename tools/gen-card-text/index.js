@@ -73,25 +73,22 @@ function loadSource() {
 function render(raw, map) {
   const hash = createHash('sha256').update(raw).digest('hex').slice(0, 16);
   const ids = [...new Set([...map.keys()].map((key) => key.split(':')[0]))];
-  const entries = ids.map((id) => {
+  const entries = [];
+  for (const id of ids) {
     const desc = map.get(`${id}:desc`);
     if (desc === undefined) throw new Error(`缺少 desc: ${id}`);
+    entries.push(`  ${JSON.stringify(`card.${id}`)}: ${JSON.stringify(desc)},`);
     const upgradeDesc = map.get(`${id}:upgrade.desc`);
-    const upgradePart = upgradeDesc === undefined ? '' : `, upgradeDesc: ${JSON.stringify(upgradeDesc)}`;
-    return `  ${id}: { desc: ${JSON.stringify(desc)}${upgradePart} },`;
-  });
+    if (upgradeDesc !== undefined) entries.push(`  ${JSON.stringify(`card.${id}.upgrade`)}: ${JSON.stringify(upgradeDesc)},`);
+  }
   return [
     '// @generated 勿手改 —— 源：data/card-text.csv，生成器：tools/gen-card-text/index.js',
     `// 本轮 ${map.size} 键（30 条基础 desc + 29 条 upgrade.desc）；源 hash ${hash}`,
     '',
-    'export interface CardText {',
-    '  desc: string;',
-    '  upgradeDesc?: string;',
-    '}',
-    '',
     `export const CARD_TEXT_SOURCE_HASH = '${hash}';`,
     '',
-    'export const CARD_TEXT: Readonly<Record<string, CardText>> = {',
+    '// 键名：card.<id> / card.<id>.upgrade（GD-03c）',
+    'export const CARD_TEXT: Readonly<Record<string, string>> = {',
     ...entries,
     '};',
     '',

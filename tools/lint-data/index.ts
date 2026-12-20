@@ -394,27 +394,24 @@ export function lintRelicTable(relics: readonly RelicLike[]): Issue[] {
 }
 
 // C 方案：文案唯一来源 data/card-text.csv，cards.text.ts 由 codegen 生成
-export function lintCardText(
-  cards: readonly CardDef[],
-  text: Readonly<Record<string, { desc: string; upgradeDesc?: string }>>,
-): Issue[] {
+export function lintCardText(cards: readonly CardDef[], text: Readonly<Record<string, string>>): Issue[] {
   const issues: Issue[] = [];
   const ids = new Set(cards.map((card) => card.id));
   for (const card of cards) {
-    const entry = text[card.id];
-    if (!entry || !entry.desc) {
-      issues.push({ where: `text.${card.id}`, message: '文案缺失：data/card-text.csv 里没有 desc' });
+    if (!text[`card.${card.id}`]) {
+      issues.push({ where: `card.${card.id}`, message: '文案缺失：data/card-text.csv 里没有 desc' });
       continue;
     }
-    if (card.upgrade && typeof card.upgrade === 'object' && !entry.upgradeDesc) {
-      issues.push({ where: `text.${card.id}`, message: '升级文案缺失：卡可升级但没有 upgrade.desc' });
+    if (card.upgrade && typeof card.upgrade === 'object' && !text[`card.${card.id}.upgrade`]) {
+      issues.push({ where: `card.${card.id}`, message: '升级文案缺失：卡可升级但没有 upgrade.desc' });
     }
-    if (card.upgrade === null && entry.upgradeDesc) {
-      issues.push({ where: `text.${card.id}`, message: '不可升级卡（upgrade:null）不应有 upgrade.desc' });
+    if (card.upgrade === null && text[`card.${card.id}.upgrade`]) {
+      issues.push({ where: `card.${card.id}`, message: '不可升级卡（upgrade:null）不应有 upgrade.desc' });
     }
   }
-  for (const id of Object.keys(text)) {
-    if (!ids.has(id)) issues.push({ where: `text.${id}`, message: '文案表存在卡表里没有的 id' });
+  for (const key of Object.keys(text)) {
+    const match = /^card\.([^.]+)(\.upgrade)?$/.exec(key);
+    if (!match || !ids.has(match[1])) issues.push({ where: key, message: '文案表存在卡表里没有的 id' });
   }
   return issues;
 }

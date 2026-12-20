@@ -77,14 +77,10 @@ export const KEYWORDS: readonly KeywordKey[] = ['strength', 'vulnerable', 'weak'
 // C 方案（审核裁定）：文案唯一来源 data/card-text.csv → cards.text.ts
 // 这里只做注入，不在 .ts 卡表里保留文案；缺失由 lint 报错
 function withText(card: CardDef): CardDef {
-  const text = CARD_TEXT[card.id];
-  if (!text) throw new Error(`卡牌文案缺失（data/card-text.csv）: ${card.id}`);
-  const desc = text.desc;
-  const upgrade = card.upgrade
-    ? text?.upgradeDesc
-      ? { ...card.upgrade, desc: text.upgradeDesc }
-      : card.upgrade
-    : card.upgrade;
+  const desc = CARD_TEXT[`card.${card.id}`];
+  if (!desc) throw new Error(`卡牌文案缺失（data/card-text.csv）: card.${card.id}`);
+  const upgradeDesc = CARD_TEXT[`card.${card.id}.upgrade`];
+  const upgrade = card.upgrade && upgradeDesc ? { ...card.upgrade, desc: upgradeDesc } : card.upgrade;
   return { ...card, desc, upgrade };
 }
 
