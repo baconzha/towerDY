@@ -14,7 +14,8 @@
     "pretest": "node -e \"require('fs').rmSync('.node-build',{recursive:true,force:true})\"",
     "test": "npm run build:node && node --test \".node-build/tests/*.test.js\"",
     "sim": "npm run build:node && node .node-build/tools/run-sim/index.js",
-    "lint:data": "npm run build:node && node .node-build/tools/lint-data/index.js"
+    "lint:data": "npm run build:node && node .node-build/tools/lint-data/index.js",
+    "export:cards": "npm run build:node && node .node-build/tools/export-card-table/index.js"
   },
   "devDependencies": {
     "@types/node": "22.7.5",
