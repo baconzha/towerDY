@@ -34,7 +34,6 @@ export const POOL_CARDS: CardDef[] = [
         { kind: 'damage', value: 5 },
         { kind: 'debuff', key: 'vulnerable', value: 1 },
       ],
-      desc: '造成5点伤害，施加1层易伤。',
     },
   },
   {
@@ -56,7 +55,6 @@ export const POOL_CARDS: CardDef[] = [
         { kind: 'damage', value: 15 },
         { kind: 'debuff', key: 'vulnerable', value: 1 },
       ],
-      desc: '造成15点伤害，施加1层易伤。',
     },
   },
   {
@@ -78,7 +76,6 @@ export const POOL_CARDS: CardDef[] = [
         { kind: 'damage', value: 7 },
         { kind: 'debuff', key: 'weak', value: 1 },
       ],
-      desc: '造成7点伤害，施加1层虚弱。',
     },
   },
   {
@@ -100,7 +97,6 @@ export const POOL_CARDS: CardDef[] = [
         { kind: 'damage', value: 11 },
         { kind: 'debuff', key: 'weak', value: 3 },
       ],
-      desc: '造成11点伤害，施加3层虚弱。',
     },
   },
   {
@@ -122,7 +118,6 @@ export const POOL_CARDS: CardDef[] = [
         { kind: 'damage', value: 3 },
         { kind: 'debuff', key: 'poison', value: 2 },
       ],
-      desc: '造成3点伤害，施加2层中毒。',
     },
   },
   {
@@ -144,7 +139,6 @@ export const POOL_CARDS: CardDef[] = [
         { kind: 'damage', value: 7 },
         { kind: 'debuff', key: 'poison', value: 4 },
       ],
-      desc: '造成7点伤害，施加4层中毒。',
     },
   },
   {
@@ -160,7 +154,6 @@ export const POOL_CARDS: CardDef[] = [
     pool: 'common',
     upgrade: {
       effects: [{ kind: 'damage', value: 4 }],
-      desc: '造成4点伤害。',
     },
   },
   {
@@ -176,7 +169,6 @@ export const POOL_CARDS: CardDef[] = [
     pool: 'common',
     upgrade: {
       effects: [{ kind: 'damage', value: 4, hit: 2 }],
-      desc: '造成4点伤害，共2次。',
     },
   },
   {
@@ -192,7 +184,6 @@ export const POOL_CARDS: CardDef[] = [
     pool: 'common',
     upgrade: {
       effects: [{ kind: 'damage', value: 18 }],
-      desc: '造成18点伤害。',
     },
   },
   {
@@ -209,7 +200,6 @@ export const POOL_CARDS: CardDef[] = [
     pool: 'common',
     upgrade: {
       effects: [{ kind: 'damage', value: 34 }],
-      desc: '造成34点伤害，消耗。',
     },
   },
   {
@@ -230,7 +220,6 @@ export const POOL_CARDS: CardDef[] = [
     pool: 'common',
     upgrade: {
       effects: [{ kind: 'buff', key: 'strength', value: 4 }],
-      desc: '获得4点力量。',
     },
   },
   {
@@ -252,7 +241,6 @@ export const POOL_CARDS: CardDef[] = [
         { kind: 'buff', key: 'strength', value: 1 },
         { kind: 'block', value: 6 },
       ],
-      desc: '获得1点力量，6点护甲。',
     },
   },
   {
@@ -274,7 +262,6 @@ export const POOL_CARDS: CardDef[] = [
         { kind: 'buff', key: 'strength', value: 3 },
         { kind: 'draw', value: 2 },
       ],
-      desc: '获得3点力量，抽2张牌。',
     },
   },
   {
@@ -290,7 +277,6 @@ export const POOL_CARDS: CardDef[] = [
     pool: 'common',
     upgrade: {
       effects: [{ kind: 'debuff', key: 'weak', value: 4 }],
-      desc: '施加4层虚弱。',
     },
   },
   {
@@ -306,7 +292,6 @@ export const POOL_CARDS: CardDef[] = [
     pool: 'common',
     upgrade: {
       effects: [{ kind: 'debuff', key: 'poison', value: 7 }],
-      desc: '施加7层中毒。',
     },
   },
   {
@@ -322,7 +307,6 @@ export const POOL_CARDS: CardDef[] = [
     pool: 'unlock',
     upgrade: {
       effects: [{ kind: 'debuff', key: 'vulnerable', value: 5 }],
-      desc: '施加5层易伤。',
     },
   },
   {
@@ -338,7 +322,6 @@ export const POOL_CARDS: CardDef[] = [
     pool: 'common',
     upgrade: {
       effects: [{ kind: 'block', value: 16 }],
-      desc: '获得16点护甲。',
     },
   },
   {
@@ -360,7 +343,6 @@ export const POOL_CARDS: CardDef[] = [
         { kind: 'block', value: 7 },
         { kind: 'draw', value: 1 },
       ],
-      desc: '获得7点护甲，抽1张牌。',
     },
   },
   {
@@ -382,7 +364,6 @@ export const POOL_CARDS: CardDef[] = [
         { kind: 'draw', value: 1 },
         { kind: 'block', value: 2 },
       ],
-      desc: '抽1张牌，获得2点护甲。',
     },
   },
   {
@@ -398,7 +379,6 @@ export const POOL_CARDS: CardDef[] = [
     pool: 'common',
     upgrade: {
       effects: [{ kind: 'draw', value: 4 }],
-      desc: '抽4张牌。',
     },
   },
 ];
