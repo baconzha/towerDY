@@ -165,13 +165,9 @@ function playCardInPlace(
     checkBattleEnd(state, hooks);
     if (state.phase === 'Win' || state.phase === 'Lose') break;
   }
-  // power 的持久 buff 用单条 buff 表达（M-11）：记入 powers，每个玩家回合开始再结算 1 次
-  if (card.type === 'power') {
-    for (const effect of effective.effects) {
-      if (effect.kind === 'buff') state.player.powers.push({ key: effect.key, value: effect.value });
-    }
-  }
-  if (effective.exhaust) state.deck.exhaustPile.push(card.id);
+  // M-102：power 打出瞬间已按普通 effects 结算一次；随后离场进消耗区
+  // 不新增 zone、不进弃牌堆、不参与洗牌，也不做周期性重复结算
+  if (card.type === 'power' || effective.exhaust) state.deck.exhaustPile.push(card.id);
   else state.deck.discardPile.push(card.id);
   hooks?.emit({ hook: 'onCardPlay', turn: state.turn, actorId: state.player.id, cardId: card.id });
 }

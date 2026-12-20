@@ -156,31 +156,51 @@ test('upgrade 内嵌字段：升级费用/效果生效，无 upgrade 的卡不�
   assert.equal(check.reason, 'not-upgradable');
 });
 
-test('power 单条 buff 按裁定 A：打出结算一次，力量常驻不再叠加', () => {
-  const cards = [
-    ...content.cardList,
-    {
-      id: 'power_test',
-      name: '战意',
-      desc: '获得1点力量。',
-      type: 'power' as const,
-      cost: 1,
-      rarity: 'uncommon' as const,
-      target: 'self' as const,
-      effects: [{ kind: 'buff' as const, key: 'strength', value: 1 }],
-      keywords: ['strength' as const],
-      pool: 'starter' as const,
-    },
-  ];
-  const powerContent = makeContent({ cards });
-  let state = createBattle({ seed: 409, enemyIds: [TANK_ID], deck: ['power_test'] }, powerContent);
+function powerContent() {
+  return makeContent({
+    cards: [
+      ...content.cardList,
+      {
+        id: 'power_test',
+        name: '战意',
+        desc: '获得3点力量。',
+        type: 'power' as const,
+        cost: 1,
+        rarity: 'uncommon' as const,
+        target: 'self' as const,
+        effects: [{ kind: 'buff' as const, key: 'strength', value: 3 }],
+        keywords: ['strength' as const],
+        pool: 'starter' as const,
+      },
+    ],
+  });
+}
+
+test('power 连续 3 回合力量恒为 3，不做周期性叠加（M-102）', () => {
+  const contentWithPower = powerContent();
+  let state = createBattle({ seed: 409, enemyIds: [TANK_ID], deck: ['power_test'] }, contentWithPower);
   const handIndex = state.deck.hand.indexOf('power_test');
-  state = resolve(state, { kind: 'playCard', cardId: 'power_test', handIndex }, powerContent);
-  assert.equal(getStatus(state.player.statuses, 'strength'), 1);
-  state = endTurn(state, powerContent);
-  assert.equal(getStatus(state.player.statuses, 'strength'), 1);
-  state = endTurn(state, powerContent);
-  assert.equal(getStatus(state.player.statuses, 'strength'), 1);
+  state = resolve(state, { kind: 'playCard', cardId: 'power_test', handIndex }, contentWithPower);
+  assert.equal(getStatus(state.player.statuses, 'strength'), 3);
+  for (let turn = 0; turn < 3; turn++) {
+    state = endTurn(state, contentWithPower);
+    assert.equal(getStatus(state.player.statuses, 'strength'), 3);
+  }
+});
+
+test('power 打出后离场进消耗区，洗牌与抽牌都不会再抽到（M-102）', () => {
+  const contentWithPower = powerContent();
+  let state = createBattle({ seed: 410, enemyIds: [TANK_ID], deck: ['power_test'] }, contentWithPower);
+  const handIndex = state.deck.hand.indexOf('power_test');
+  state = resolve(state, { kind: 'playCard', cardId: 'power_test', handIndex }, contentWithPower);
+  assert.ok(state.deck.exhaustPile.indexOf('power_test') >= 0);
+  assert.equal(state.deck.discardPile.indexOf('power_test'), -1);
+  for (let turn = 0; turn < 5; turn++) {
+    state = endTurn(state, contentWithPower);
+    assert.equal(state.deck.hand.indexOf('power_test'), -1);
+    assert.equal(state.deck.drawPile.indexOf('power_test'), -1);
+    assert.equal(state.deck.discardPile.indexOf('power_test'), -1);
+  }
 });
 
 test('易伤/虚弱层数上限 5（M-25）', () => {

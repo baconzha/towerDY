@@ -11,7 +11,7 @@ import { refreshIntentInPlace } from './intent';
 import { pushLog } from './log';
 import { withRng } from './rand';
 import { getBattleHooks } from './session';
-import { addStatus, calcDamage, tickPoison, tickTemporaryStatuses, type StatusKey } from './status';
+import { addStatus, calcDamage, tickPoison, tickTemporaryStatuses } from './status';
 import { aliveEnemies, isAlive, type BattleState, type EnemyState, type PlayerState } from './types';
 
 export interface CreateBattleInput {
@@ -171,8 +171,6 @@ export function beginPlayerTurnInPlace(state: BattleState, content: ContentPack)
       return;
     }
   }
-
-  // power 的 buff 在打出时结算一次，力量本身常驻（审核裁定 A），这里不再每回合叠加
 
   // P3：自动普攻；敌人全灭则直接 Win，跳过 P4–P6
   autoAttackInPlace(state, content);
