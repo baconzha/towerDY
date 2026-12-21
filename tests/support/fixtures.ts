@@ -4,13 +4,14 @@ import { createContent, type ContentPack } from '../../assets/scripts/data/index
 import { STARTER_DECK } from '../../assets/scripts/data/cards';
 import { CARDS } from '../../assets/scripts/data/cards';
 import { PLAYER, type PlayerDef } from '../../assets/scripts/data/battle';
-import { ENEMIES, type EnemyDef } from '../../assets/scripts/data/enemies';
+import { ENEMIES, SUMMON_ENEMIES, type EnemyDef } from '../../assets/scripts/data/enemies';
 import type { CardDef } from '../../assets/scripts/data/cards';
 
 export interface FixtureOptions {
   cards?: readonly CardDef[];
   player?: PlayerDef;
   enemies?: readonly EnemyDef[];
+  extraEnemies?: readonly EnemyDef[];
   starterDeck?: readonly string[];
 }
 
@@ -33,6 +34,7 @@ export function makeContent(options: FixtureOptions = {}): ContentPack {
     cards: options.cards ?? CARDS,
     player: options.player ?? PLAYER,
     enemies: options.enemies ?? [...ENEMIES, TANK],
+    extraEnemies: options.extraEnemies ?? SUMMON_ENEMIES,
     starterDeck: options.starterDeck ?? STARTER_DECK,
   });
 }

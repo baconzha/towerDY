@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createBattle, endPlayerTurn, endTurn, isBattleOver } from '../assets/scripts/battle/state';
+import type { EnemyDef } from '../assets/scripts/data/enemies';
 import { makeContent, TANK_ID } from './support/fixtures';
 
 const content = makeContent();
@@ -83,4 +84,54 @@ test('快照式状态可 clone，且 clone 与原状态互不影响', () => {
   const next = endTurn(state, content);
   assert.equal(JSON.stringify(state), snapshot);
   assert.notEqual(JSON.stringify(next), snapshot);
+});
+
+// CD-06 special/summon：招魂者按 summonCap（场上总数含本体）召唤 summon_rat
+const SUMMONER: EnemyDef = {
+  id: 'test_summoner',
+  name: '召唤测试体',
+  tier: 'normal',
+  hp: 999,
+  pattern: 'loop',
+  mechanic: 'summon',
+  summonCap: 4,
+  intents: [{ id: 'test_call', type: 'special', value: 12, text: '唤骨' }],
+};
+
+test('CD-06 special/summon：当回合召唤的腐鼠不行动，之后每回合按上限补满', () => {
+  const summonContent = makeContent({ enemies: [SUMMONER], starterDeck: ['strike'] });
+  let state = createBattle({ seed: 501, enemyIds: [SUMMONER.id] }, summonContent);
+  assert.equal(state.enemies.length, 1);
+  assert.equal(state.player.hp, 70);
+
+  state = endTurn(state, summonContent);
+  assert.equal(state.enemies.length, 2);
+  // 召唤当回合腐鼠不出手，玩家未掉血
+  assert.equal(state.player.hp, 70);
+  assert.ok(state.log.some((entry) => entry.note === 'summon:summon_rat' && entry.value === 1));
+
+  state = endTurn(state, summonContent);
+  assert.equal(state.enemies.length, 3);
+  // 上一回合召唤的 1 只腐鼠开始咬 6
+  assert.equal(state.player.hp, 64);
+
+  state = endTurn(state, summonContent);
+  assert.equal(state.enemies.length, 4);
+  assert.equal(state.player.hp, 52);
+
+  // 达上限（本体 + 3 只 = 4）后不再新增；第 3 只腐鼠按 loop 走到 rat_gnaw（虚弱 1），当回合只掉 2×6
+  const before = state.enemies.length;
+  state = endTurn(state, summonContent);
+  assert.equal(state.enemies.length, before);
+  assert.equal(state.player.hp, 40);
+  assert.equal(state.player.statuses.weak, 1);
+});
+
+test('CD-06 summon_rat 数据接入 content.enemies，但不进抽取用的 enemyList', () => {
+  const summonContent = makeContent();
+  const rat = summonContent.enemies['summon_rat'];
+  assert.ok(rat);
+  assert.equal(rat.hp, 12);
+  assert.equal(rat.intents.length, 3);
+  assert.equal(summonContent.enemyList.some((enemy) => enemy.id === 'summon_rat'), false);
 });

@@ -55,6 +55,22 @@ export const INTENT_TYPES: readonly IntentType[] = [
   'special',
 ];
 
+// CN-009 附条 / CD-08 前置：召唤物不参与抽取，只由 special 意图动态生成
+export const SUMMON_RAT_ID = 'summon_rat';
+export const SUMMON_RAT: EnemyDef = {
+  id: SUMMON_RAT_ID,
+  name: '腐鼠（召唤）',
+  tier: 'normal',
+  hp: 12,
+  pattern: 'loop',
+  intents: [
+    { id: 'rat_bite', type: 'attack', value: 6, text: '撕咬' },
+    { id: 'rat_bite', type: 'attack', value: 6, text: '撕咬' },
+    { id: 'rat_gnaw', type: 'debuff', status: 'weak', statusValue: 1, text: '啃噬' },
+  ],
+};
+export const SUMMON_ENEMIES: readonly EnemyDef[] = [SUMMON_RAT];
+
 export const ENEMY_TIERS: readonly EnemyDef['tier'][] = ['normal', 'elite', 'boss'];
 export const ENEMY_MECHANICS: readonly NonNullable<EnemyDef['mechanic']>[] = ['summon', 'shield', 'rage'];
 export const ENEMY_FIELDS: readonly string[] = [

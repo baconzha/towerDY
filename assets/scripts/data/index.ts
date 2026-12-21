@@ -3,7 +3,7 @@
 
 import { CARDS, STARTER_DECK, type CardDef } from './cards';
 import { PLAYER, type PlayerDef } from './battle';
-import { ENEMIES, type EnemyDef } from './enemies';
+import { ENEMIES, SUMMON_ENEMIES, type EnemyDef } from './enemies';
 
 export interface ContentPack {
   cards: Readonly<Record<string, CardDef>>;
@@ -19,6 +19,8 @@ export interface ContentInput {
   player: PlayerDef;
   enemies: readonly EnemyDef[];
   starterDeck: readonly string[];
+  // 召唤物等不进抽取池、只按 id 被引用的敌人（CD-06/08 前置）
+  extraEnemies?: readonly EnemyDef[];
 }
 
 export const DATA_VERSION = 'b1-stub-1';
@@ -31,6 +33,10 @@ export function createContent(input: ContentInput): ContentPack {
   }
   const enemies: Record<string, EnemyDef> = {};
   for (const def of input.enemies) {
+    if (enemies[def.id]) throw new Error(`重复敌人 id: ${def.id}`);
+    enemies[def.id] = def;
+  }
+  for (const def of input.extraEnemies ?? []) {
     if (enemies[def.id]) throw new Error(`重复敌人 id: ${def.id}`);
     enemies[def.id] = def;
   }
@@ -51,5 +57,6 @@ export const CONTENT: ContentPack = createContent({
   cards: CARDS,
   player: PLAYER,
   enemies: ENEMIES,
+  extraEnemies: SUMMON_ENEMIES,
   starterDeck: STARTER_DECK,
 });

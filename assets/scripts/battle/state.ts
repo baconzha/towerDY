@@ -4,7 +4,7 @@
 
 import { initialCursor, pickIndex } from '../core/rng';
 import type { ContentPack } from '../data/index';
-import type { IntentDef } from '../data/enemies';
+import { SUMMON_RAT_ID, type IntentDef } from '../data/enemies';
 import { createDeck, discardHand, drawCards, shuffleDrawPileInPlace } from './deck';
 import { applyPureDamageInPlace, checkBattleEnd, dealDamageInPlace } from './damage';
 import { refreshIntentInPlace } from './intent';
@@ -21,28 +21,53 @@ export interface CreateBattleInput {
   playerHp?: number;
 }
 
+function createEnemyState(defId: string, index: number, content: ContentPack): EnemyState {
+  const def = content.enemies[defId];
+  if (!def) throw new Error(`敌人表缺少 id: ${defId}`);
+  // 数据已按 GC-03 接入，但精英三机制与 Boss 三阶段结算属 CD-08/CD-09（G1-A 之后）
+  // 不做半成品：直接抛错，避免把"护盾 +6 / 召唤 / 狂暴"当成不存在的机制静默跑
+  if (def.tier !== 'normal') {
+    throw new Error(`精英/Boss 结算未接入（CD-08/CD-09）: ${def.id}`);
+  }
+  const first: IntentDef = def.intents[0];
+  return {
+    id: `${defId}#${index}`,
+    name: def.name,
+    hp: def.hp,
+    maxHp: def.hp,
+    block: 0,
+    statuses: {},
+    defId: def.id,
+    intent: { ...first },
+    intentIndex: 0,
+    chargedFinisher: false,
+  } satisfies EnemyState;
+}
+
 function createEnemyStates(enemyIds: readonly string[], content: ContentPack): EnemyState[] {
-  return enemyIds.map((defId, index) => {
-    const def = content.enemies[defId];
-    if (!def) throw new Error(`敌人表缺少 id: ${defId}`);
-    // 数据已按 GC-03 接入，但精英三机制与 Boss 三阶段结算属 CD-08/CD-09（G1-A 之后）
-    // 不做半成品：直接抛错，避免把"护盾 +6 / 召唤 / 狂暴"当成不存在的机制静默跑
-    if (def.tier !== 'normal') {
-      throw new Error(`精英/Boss 结算未接入（CD-08/CD-09）: ${def.id}`);
-    }
-    const first: IntentDef = def.intents[0];
-    return {
-      id: `${defId}#${index}`,
-      name: def.name,
-      hp: def.hp,
-      maxHp: def.hp,
-      block: 0,
-      statuses: {},
-      defId: def.id,
-      intent: { ...first },
-      intentIndex: 0,
-      chargedFinisher: false,
-    } satisfies EnemyState;
+  return enemyIds.map((defId, index) => createEnemyState(defId, index, content));
+}
+
+// CD-06 special/summon：按 summonCap（场上敌人总数上限，含本体）补召唤物
+function summonInPlace(state: BattleState, summoner: EnemyState, intent: IntentDef, content: ContentPack): void {
+  const def = content.enemies[summoner.defId];
+  const minion = content.enemies[SUMMON_RAT_ID];
+  if (!minion) throw new Error(`召唤物数据缺失: ${SUMMON_RAT_ID}`);
+  const cap = def.summonCap ?? 4;
+  const room = Math.max(0, cap - aliveEnemies(state).length);
+  const count = Math.min(Math.max(1, Math.floor(intent.hit ?? 1)), room);
+  for (let i = 0; i < count; i++) {
+    // 召唤物建场后不进同回合行动序列（敌人回合按回合开始时的快照遍历）
+    const spawned = createEnemyState(SUMMON_RAT_ID, state.enemies.length, content);
+    state.enemies.push(spawned);
+    refreshIntentInPlace(state, spawned, content);
+  }
+  pushLog(state, {
+    turn: state.turn,
+    kind: 'enemyAct',
+    actor: summoner.id,
+    value: count,
+    note: `summon:${SUMMON_RAT_ID}`,
   });
 }
 
@@ -198,8 +223,13 @@ function executeEnemyIntentInPlace(state: BattleState, enemy: EnemyState, conten
   const hooks = getBattleHooks();
   const intent = enemy.intent;
   if (intent.type === 'special') {
-    // 不做假实现：召唤/护盾/狂暴由 CD-08 接入
-    throw new Error(`意图类型尚未实现（CD-08 范围）: ${intent.type} / ${intent.id}`);
+    // CD-06：special 只有 summon 一种（招魂者唤骨；Boss 唤骨归 CD-09）
+    const def = content.enemies[enemy.defId];
+    if (def.mechanic === 'summon') {
+      summonInPlace(state, enemy, intent, content);
+      return;
+    }
+    throw new Error(`special 机制未接入（CD-08/CD-09）: ${def.id} / ${intent.id}`);
   }
   pushLog(state, {
     turn: state.turn,
@@ -251,7 +281,9 @@ function executeEnemyIntentInPlace(state: BattleState, enemy: EnemyState, conten
 export function runEnemyTurnInPlace(state: BattleState, content: ContentPack): void {
   if (state.phase !== 'EnemyTurn') return;
   const hooks = getBattleHooks();
-  for (const enemy of state.enemies) {
+  // 回合开始快照：本回合新召唤的敌人下一回合才行动
+  const actors = state.enemies.slice();
+  for (const enemy of actors) {
     if (!isAlive(enemy)) continue;
     const intentType = enemy.intent.type;
     enemy.block = 0;
