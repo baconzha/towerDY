@@ -5,8 +5,10 @@
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 
+export type CocosIssueLevel = 'error' | 'warning' | 'not-ready';
+
 export interface CocosIssue {
-  level: 'error' | 'warning';
+  level: CocosIssueLevel;
   file: string;
   message: string;
 }
@@ -14,6 +16,8 @@ export interface CocosIssue {
 export interface ValidateOptions {
   // 资源清单（JSON 数组，路径相对 assets/resources）；给出时逐个校验存在性与 @2x
   manifest?: string;
+  // 两档模式：默认 pre-import（缺 .meta 记 NOT_READY）；post-import 缺 .meta 即 error
+  postImport?: boolean;
 }
 
 // 组件必需字段：缺键（undefined）即报错；值为 null 允许（空引用是合法占位）
@@ -185,7 +189,8 @@ export function validateCocosProject(root: string, options: ValidateOptions = {}
   const files: string[] = [];
   walk(root, join(root, 'assets'), files);
 
-  const assetFiles = files.filter((file) => !file.endsWith('.meta'));
+  // .gitkeep 是仓库占位，两档模式都不要求 meta、也不参与校验
+  const assetFiles = files.filter((file) => !file.endsWith('.meta') && !file.endsWith('.gitkeep'));
   const metaFiles = files.filter((file) => file.endsWith('.meta'));
   const uuidToPath = new Map<string, string>();
 
@@ -206,7 +211,12 @@ export function validateCocosProject(root: string, options: ValidateOptions = {}
 
   for (const asset of assetFiles) {
     if (metaFiles.indexOf(`${asset}.meta`) < 0) {
-      issues.push({ level: 'error', file: asset, message: '资源缺 .meta' });
+      // pre-import：Creator 首次导入前本来就没有 meta，记 NOT_READY 不判失败
+      issues.push({
+        level: options.postImport ? 'error' : 'not-ready',
+        file: asset,
+        message: options.postImport ? '资源缺 .meta（post-import 必须全绿）' : '资源缺 .meta（等待 Creator 首次导入）',
+      });
     }
   }
 
@@ -217,7 +227,12 @@ export function validateCocosProject(root: string, options: ValidateOptions = {}
     collectUuidRefs(data, refs);
     for (const uuid of refs) {
       if (!uuidToPath.has(uuid)) {
-        issues.push({ level: 'error', file, message: `uuid 引用无法解析: ${uuid}` });
+        // pre-import 尚无 meta，uuid 天然解析不了，归入 NOT_READY；post-import 才是结构错误
+        issues.push({
+          level: options.postImport ? 'error' : 'not-ready',
+          file,
+          message: options.postImport ? `uuid 引用无法解析: ${uuid}` : `uuid 待 Creator 导入后解析: ${uuid}`,
+        });
       }
     }
     const objects: Array<Record<string, unknown>> = [];
@@ -237,14 +252,18 @@ function main(): void {
     return index >= 0 && argv[index + 1] !== undefined ? argv[index + 1] : fallback;
   }
   const root = readArg('root', '.');
-  const issues = validateCocosProject(root, { manifest: readArg('manifest') || undefined });
+  const postImport = argv.indexOf('--post-import') >= 0;
+  const issues = validateCocosProject(root, { manifest: readArg('manifest') || undefined, postImport });
   const errors = issues.filter((issue) => issue.level === 'error');
   const warnings = issues.filter((issue) => issue.level === 'warning');
+  const notReady = issues.filter((issue) => issue.level === 'not-ready');
   if (argv.indexOf('--json') >= 0) {
-    console.log(JSON.stringify({ errors, warnings, ok: errors.length === 0 }, null, 2));
+    console.log(JSON.stringify({ mode: postImport ? 'post-import' : 'pre-import', errors, warnings, notReady, ok: errors.length === 0 }, null, 2));
   } else {
     for (const issue of issues) console.log(`${issue.level.toUpperCase()} ${issue.file}: ${issue.message}`);
-    console.log(`validate:cocos ${errors.length === 0 ? 'OK' : 'FAIL'}（error=${errors.length} warning=${warnings.length}）`);
+    console.log(
+      `validate:cocos ${errors.length === 0 ? 'OK' : 'FAIL'}（mode=${postImport ? 'post-import' : 'pre-import'} error=${errors.length} warning=${warnings.length} notReady=${notReady.length}）`,
+    );
   }
   if (errors.length > 0) process.exitCode = 1;
 }
