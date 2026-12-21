@@ -17,7 +17,8 @@
     "sim": "node tools/run-sim/launch.js",
     "lint:data": "npm run build:node && node .node-build/tools/lint-data/index.js",
     "export:cards": "npm run build:node && node .node-build/tools/export-card-table/index.js",
-    "build:data": "node tools/gen-card-text/index.js && node tools/gen-badge-anchor/index.js"
+    "build:data": "node tools/gen-card-text/index.js && node tools/gen-badge-anchor/index.js",
+    "validate:cocos": "npm run build:node && node .node-build/tools/validate-cocos/index.js"
   },
   "devDependencies": {
     "@types/node": "22.7.5",

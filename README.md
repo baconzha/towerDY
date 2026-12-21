@@ -19,7 +19,7 @@ assets/scripts/
             enemies.ts（GD-05 契约 + GC-03 数值：8 普通 / 3 精英 / 1 Boss）· index.ts（ContentPack）
   boot/     GameRoot.ts（Cocos 组件：分辨率 / 探针 / 切后台暂停）
 tools/      run-sim/（跑分 CLI）· lint-data/（表合法性校验）
-tests/      node:test 单测（93 条）
+tests/      node:test 单测（105 条）
 ```
 
 ## 命令
@@ -29,6 +29,7 @@ npm install                 # 只装 typescript + @types/node（开发依赖）
 npm test                    # 编译 + 跑全部单测
 npm run typecheck           # 只做类型检查
 npm run lint:data           # 校验卡表/玩家表/敌人意图表
+npm run validate:cocos -- --root <工程根>   # prefab/.scene 结构校验（uuid/组件字段/节点树/@2x）
 npm run sim -- --seed 1 --runs 100 --policy greedy --build 力量叠伤
 npm run sim -- --seed 1 --runs 100 --policy idle --enemies rot_rat --out .sim-out/report.json
 ```
