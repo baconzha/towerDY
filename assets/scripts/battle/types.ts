@@ -44,6 +44,8 @@ export interface EnemyState extends CombatantState {
   intentIndex: number;
   // charge 已执行、当前展示的是强化招预告；该招打完后游标跳过它（审核 charge 四条语义）
   chargedFinisher: boolean;
+  // Q25：最近两次已选意图的 type（最多 2 条），用于运行期「同 type 不得连续第 3 次」
+  recentTypes: string[];
 }
 
 export type BattleLogKind =

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createBattle, endPlayerTurn, endTurn, isBattleOver } from '../assets/scripts/battle/state';
 import type { EnemyDef } from '../assets/scripts/data/enemies';
-import { makeContent, TANK_ID } from './support/fixtures';
+import { makeContent, TANK, TANK_ID } from './support/fixtures';
 
 const content = makeContent();
 
@@ -134,4 +134,13 @@ test('CD-06 summon_rat 数据接入 content.enemies，但不进抽取用的 enem
   assert.equal(rat.hp, 12);
   assert.equal(rat.intents.length, 3);
   assert.equal(summonContent.enemyList.some((enemy) => enemy.id === 'summon_rat'), false);
+});
+
+test('Q26 召唤者配置校验：预置野怪超过 1 个直接报错', () => {
+  const extra: EnemyDef = { ...TANK, id: 'tank2' };
+  const bad = makeContent({ enemies: [SUMMONER, { ...TANK, id: 'tank1' }, extra], starterDeck: ['strike'] });
+  assert.throws(() => createBattle({ seed: 502, enemyIds: [SUMMONER.id, 'tank1', 'tank2'] }, bad), /预置野怪最多 1 个/);
+  // 本体 + 1 只预置野怪合法
+  const ok = makeContent({ enemies: [SUMMONER, { ...TANK, id: 'tank1' }], starterDeck: ['strike'] });
+  assert.equal(createBattle({ seed: 503, enemyIds: [SUMMONER.id, 'tank1'] }, ok).enemies.length, 2);
 });

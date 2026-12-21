@@ -255,6 +255,16 @@ export function lintPlayer(input: unknown): Issue[] {
   return issues;
 }
 
+// Q25：表内同 type 最长连续不得超过 2；运行期 weighted 另有顺延逻辑，lint 只做静态校验
+function lintTypeRuns(intents: readonly IntentDef[], label: string, issues: Issue[]): void {
+  let run = 1;
+  for (let i = 1; i < intents.length; i++) {
+    if (intents[i].type === intents[i - 1].type) run += 1;
+    else run = 1;
+    if (run === 3) issues.push({ where: label, message: `Q25：同 type 连续超过 2 次（type=${intents[i].type}）` });
+  }
+}
+
 function lintIntents(def: EnemyDef, where: string, issues: Issue[]): void {
   if (def.intents.length === 0) {
     issues.push({ where: `${where}.intents`, message: '意图组不能为空' });
@@ -308,6 +318,14 @@ function lintIntents(def: EnemyDef, where: string, issues: Issue[]): void {
   if (def.tier === 'boss' && def.pattern === 'weighted') {
     const phases = new Set(def.intents.map((intent) => intent.phase ?? 0));
     if (phases.size < 3) issues.push({ where, message: 'Boss 必须具备三阶段意图组（phase 1/2/3）' });
+  }
+  // Q25 静态校验：整表顺序 + 各 phase 子序列（weighted 实际只会在同 phase 内连抽）
+  lintTypeRuns(def.intents, `${where}.intents`, issues);
+  if (def.pattern === 'weighted') {
+    for (const phase of [1, 2, 3]) {
+      const subset = def.intents.filter((intent) => (intent.phase ?? 1) === phase);
+      if (subset.length > 0) lintTypeRuns(subset, `${where}.intents.phase${phase}`, issues);
+    }
   }
 }
 

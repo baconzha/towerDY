@@ -19,7 +19,7 @@ export interface FixtureOptions {
 export const TANK_ID = 'tank';
 export const DUMMY_ID = 'rot_rat';
 
-const TANK: EnemyDef = {
+export const TANK: EnemyDef = {
   id: TANK_ID,
   name: '木桩',
   tier: 'normal',

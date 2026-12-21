@@ -41,10 +41,16 @@ function createEnemyState(defId: string, index: number, content: ContentPack): E
     intent: { ...first },
     intentIndex: 0,
     chargedFinisher: false,
+    recentTypes: [],
   } satisfies EnemyState;
 }
 
 function createEnemyStates(enemyIds: readonly string[], content: ContentPack): EnemyState[] {
+  // Q26：summonCap = 同屏存活总数（本体 + 召唤物 + 预置野怪）；招魂者遭遇预置野怪 ≤1 属配置校验
+  const summonerCount = enemyIds.filter((id) => content.enemies[id]?.mechanic === 'summon').length;
+  if (summonerCount > 0 && enemyIds.length - summonerCount > 1) {
+    throw new Error(`召唤者遭遇配置非法：预置野怪最多 1 个（当前 ${enemyIds.length - summonerCount}）`);
+  }
   return enemyIds.map((defId, index) => createEnemyState(defId, index, content));
 }
 
@@ -53,6 +59,7 @@ function summonInPlace(state: BattleState, summoner: EnemyState, intent: IntentD
   const def = content.enemies[summoner.defId];
   const minion = content.enemies[SUMMON_RAT_ID];
   if (!minion) throw new Error(`召唤物数据缺失: ${SUMMON_RAT_ID}`);
+  // Q26 / CN-010：cap 数的是同屏存活总数（本体 + 召唤物 + 预置野怪），不是召唤物数量
   const cap = def.summonCap ?? 4;
   const room = Math.max(0, cap - aliveEnemies(state).length);
   const count = Math.min(Math.max(1, Math.floor(intent.hit ?? 1)), room);
@@ -80,7 +87,12 @@ export function cloneBattleState(state: BattleState): BattleState {
       ...state.player,
       statuses: { ...state.player.statuses },
     },
-    enemies: state.enemies.map((enemy) => ({ ...enemy, statuses: { ...enemy.statuses }, intent: { ...enemy.intent } })),
+    enemies: state.enemies.map((enemy) => ({
+      ...enemy,
+      statuses: { ...enemy.statuses },
+      intent: { ...enemy.intent },
+      recentTypes: [...enemy.recentTypes],
+    })),
     deck: {
       drawPile: state.deck.drawPile.slice(),
       hand: state.deck.hand.slice(),
