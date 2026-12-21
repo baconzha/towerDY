@@ -1,5 +1,9 @@
 /**
- * GD-03 · 10 张初始卡（剑士 MVP）· 交付日 D5
+ * GD-03d · 10 张初始卡「无 desc 版本」· 裁 C 合并源（D17）
+ *
+ * 用途：给 CD 的 `cards.starter.base.ts` / `cards.starter.ts` 作合并源。
+ * 与 GD-03-cards.ts 的差异：**只删了 `desc` 与 `upgrade.desc` 数据行**，其余字段与数值逐字相同。
+ * 文案唯一源：`GD-03c-cards-text.csv`（codegen → `cards.text.ts`，59 键）。
  *
  * 用途：CD-03（牌堆/抽牌/能量/弃牌/洗牌 + 自动普攻）可直接消费；CD-04 resolve() 按 effects 纯数值结算。
  * 字段与 `B-分工案` §3.3 CardDef / Effect 完全一致，未新增字段。
@@ -42,7 +46,8 @@ export interface CardUpgrade {
 export interface CardDef {
   id: string;
   name: string;
-  desc: string;
+  // GD-03d errata：数据行已全部删 desc，接口这里必须可选，否则数据与类型自相矛盾
+  desc?: string;
   type: CardType;
   cost: number;
   rarity: CardRarity;
@@ -60,7 +65,6 @@ export const STARTER_CARDS: CardDef[] = [
   {
     id: 'strike',
     name: '斩击',
-    desc: '造成6点伤害。',
     type: 'attack',
     cost: 1, // GC-01 复核
     rarity: 'common',
@@ -70,13 +74,11 @@ export const STARTER_CARDS: CardDef[] = [
     pool: 'starter',
     upgrade: {
       effects: [{ kind: 'damage', value: 9 }],
-      desc: '造成9点伤害。',
     },
   },
   {
     id: 'quick_slash',
     name: '快斩',
-    desc: '造成4点伤害。',
     type: 'attack',
     cost: 0, // 0 费起手，用于验证「0 费牌」类遗物与费用边界
     rarity: 'common',
@@ -86,13 +88,11 @@ export const STARTER_CARDS: CardDef[] = [
     pool: 'starter',
     upgrade: {
       effects: [{ kind: 'damage', value: 5 }],
-      desc: '造成5点伤害。',
     },
   },
   {
     id: 'sweep',
     name: '横扫',
-    desc: '造成2点伤害，共3次。',
     type: 'attack',
     cost: 1, // GC-01 复核
     rarity: 'common',
@@ -102,13 +102,11 @@ export const STARTER_CARDS: CardDef[] = [
     pool: 'starter',
     upgrade: {
       effects: [{ kind: 'damage', value: 3, hit: 3 }],
-      desc: '造成3点伤害，共3次。',
     },
   },
   {
     id: 'sunder',
     name: '破甲',
-    desc: '造成4点伤害，施加1层易伤。',
     type: 'attack',
     cost: 1, // M-20 裁定：1 费 4 伤 + 易伤 1
     rarity: 'common',
@@ -124,13 +122,11 @@ export const STARTER_CARDS: CardDef[] = [
         { kind: 'damage', value: 5 },
         { kind: 'debuff', key: 'vulnerable', value: 1 },
       ],
-      desc: '造成5点伤害，施加1层易伤。',
     },
   },
   {
     id: 'heavy_slash',
     name: '重斩',
-    desc: '造成14点伤害。',
     type: 'attack',
     cost: 2, // GC-01 复核
     rarity: 'common',
@@ -140,13 +136,11 @@ export const STARTER_CARDS: CardDef[] = [
     pool: 'starter',
     upgrade: {
       effects: [{ kind: 'damage', value: 18 }],
-      desc: '造成18点伤害。',
     },
   },
   {
     id: 'defend',
     name: '格挡',
-    desc: '获得5点护甲。',
     type: 'skill', // §3.3 无 defend 枚举，防御牌统一 type='skill'（见 errata E2）
     cost: 1,
     rarity: 'common',
@@ -156,13 +150,11 @@ export const STARTER_CARDS: CardDef[] = [
     pool: 'starter',
     upgrade: {
       effects: [{ kind: 'block', value: 7 }],
-      desc: '获得7点护甲。',
     },
   },
   {
     id: 'iron_wall',
     name: '铁壁',
-    desc: '获得10点护甲。',
     type: 'skill',
     cost: 2, // M-21 裁定：2 费 10 甲，对齐 2 费护甲基准
     rarity: 'common',
@@ -172,13 +164,11 @@ export const STARTER_CARDS: CardDef[] = [
     pool: 'starter',
     upgrade: {
       effects: [{ kind: 'block', value: 14 }],
-      desc: '获得14点护甲。',
     },
   },
   {
     id: 'brace',
     name: '应急',
-    desc: '获得3点护甲。',
     type: 'skill',
     cost: 0,
     rarity: 'common',
@@ -188,13 +178,11 @@ export const STARTER_CARDS: CardDef[] = [
     pool: 'starter',
     upgrade: {
       effects: [{ kind: 'block', value: 4 }],
-      desc: '获得4点护甲。',
     },
   },
   {
     id: 'steady',
     name: '稳固',
-    desc: '获得4点护甲，抽1张牌。',
     type: 'skill',
     cost: 1, // GC-01 复核
     rarity: 'common',
@@ -210,13 +198,11 @@ export const STARTER_CARDS: CardDef[] = [
         { kind: 'block', value: 6 },
         { kind: 'draw', value: 1 },
       ],
-      desc: '获得6点护甲，抽1张牌。',
     },
   },
   {
     id: 'tactics',
     name: '战术',
-    desc: '抽2张牌。',
     type: 'skill',
     cost: 0, // M-22 裁定：0 费抽 2（全表最低费倍率的补偿）
     rarity: 'common',
