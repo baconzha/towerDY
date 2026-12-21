@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { CARDS, POOL_CARDS } from '../assets/scripts/data/cards';
 import { PLAYER } from '../assets/scripts/data/battle';
-import { ENEMIES } from '../assets/scripts/data/enemies';
+import { ENEMIES, enemyPhase } from '../assets/scripts/data/enemies';
 import { createBattle } from '../assets/scripts/battle/state';
 import { resolve } from '../assets/scripts/battle/resolve';
 import { lintCards, lintContent } from '../tools/lint-data/index';
@@ -41,6 +41,11 @@ test('敌人表 12 个：8 普通 + 3 精英 + 1 Boss（240 HP 三阶段）', ()
   const summoner = ENEMIES.find((enemy) => enemy.id === 'elite_summoner');
   assert.equal(summoner?.mechanic, 'summon');
   assert.equal(summoner?.summonCap, 3);
+  // E-21：Boss 阶段阈值来自数据，不写死在代码
+  assert.deepEqual(boss.phaseThresholds, [160, 80]);
+  assert.equal(enemyPhase(240, boss), 1);
+  assert.equal(enemyPhase(160, boss), 2);
+  assert.equal(enemyPhase(80, boss), 3);
 });
 
 test('精英/Boss 数据可读，但结算显式抛错（CD-08/CD-09 边界）', () => {

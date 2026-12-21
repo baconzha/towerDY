@@ -345,6 +345,20 @@ export function lintEnemies(input: unknown): Issue[] {
     if (raw.mechanic === 'summon' && raw.summonCap === undefined) {
       issues.push({ where, message: 'summon 机制必须给 summonCap' });
     }
+    // E-21：Boss 阶段阈值必须是数据字段，且严格递减
+    const thresholds = raw.phaseThresholds;
+    if (raw.tier === 'boss') {
+      if (!Array.isArray(thresholds) || thresholds.length !== 2) {
+        issues.push({ where, message: 'Boss 必须给 phaseThresholds 两个阈值（进入 P2/P3）' });
+      } else if (
+        !thresholds.every((value: unknown) => isInt(value) && (value as number) > 0 && (value as number) < (raw.hp as number)) ||
+        !((thresholds[0] as number) > (thresholds[1] as number))
+      ) {
+        issues.push({ where, message: 'phaseThresholds 必须是两个 0<hp 且严格递减的整数' });
+      }
+    } else if (thresholds !== undefined) {
+      issues.push({ where, message: 'phaseThresholds 只能用于 Boss' });
+    }
     if (!Array.isArray(raw.intents)) {
       issues.push({ where, message: 'intents 必须是数组' });
       return;

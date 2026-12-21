@@ -30,6 +30,18 @@ export interface EnemyDef {
   intents: IntentDef[];
   mechanic?: 'summon' | 'shield' | 'rage';
   summonCap?: number;
+  // E-21：Boss 阶段阈值来自数据（hp <= 阈值依次进入下一阶段），不在代码里写死
+  phaseThresholds?: readonly number[];
+}
+
+// E-21：按数据阈值算当前阶段；CD-09 接 Boss 时按 phase 过滤加权池
+export function enemyPhase(hp: number, def: EnemyDef): 1 | 2 | 3 {
+  const thresholds = def.phaseThresholds ?? [];
+  let phase: 1 | 2 | 3 = 1;
+  for (const threshold of thresholds) {
+    if (hp <= threshold && phase < 3) phase = (phase + 1) as 2 | 3;
+  }
+  return phase;
 }
 
 export const INTENT_TYPES: readonly IntentType[] = [
@@ -45,7 +57,17 @@ export const INTENT_TYPES: readonly IntentType[] = [
 
 export const ENEMY_TIERS: readonly EnemyDef['tier'][] = ['normal', 'elite', 'boss'];
 export const ENEMY_MECHANICS: readonly NonNullable<EnemyDef['mechanic']>[] = ['summon', 'shield', 'rage'];
-export const ENEMY_FIELDS: readonly string[] = ['id', 'name', 'tier', 'hp', 'pattern', 'intents', 'mechanic', 'summonCap'];
+export const ENEMY_FIELDS: readonly string[] = [
+  'id',
+  'name',
+  'tier',
+  'hp',
+  'pattern',
+  'intents',
+  'mechanic',
+  'summonCap',
+  'phaseThresholds',
+];
 export const INTENT_FIELDS: readonly string[] = [
   'id',
   'type',
@@ -203,6 +225,7 @@ export const ENEMIES: readonly EnemyDef[] = [
     tier: 'boss',
     hp: 240,
     pattern: 'weighted',
+    phaseThresholds: [160, 80],
     intents: [
       { id: 'boss_sweep', type: 'attack', value: 10, weight: 45, phase: 1, text: '横扫' },
       { id: 'boss_judge', type: 'debuff', status: 'vulnerable', statusValue: 2, weight: 25, phase: 1, text: '裁决' },
