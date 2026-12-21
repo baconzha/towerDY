@@ -180,7 +180,7 @@ export const ENEMIES: readonly EnemyDef[] = [
     id: 'elite_warden',
     name: '石卫',
     tier: 'elite',
-    hp: 118,
+    hp: 115,
     pattern: 'loop',
     intents: [
       { id: 'warden_crush', type: 'attack', value: 14, text: '碾压' },
