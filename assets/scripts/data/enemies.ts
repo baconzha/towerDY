@@ -196,7 +196,8 @@ export const ENEMIES: readonly EnemyDef[] = [
     hp: 104,
     pattern: 'loop',
     mechanic: 'summon',
-    summonCap: 3,
+    // CN-010：场上敌人总数上限（含本体）默认 4 → 最多 3 只腐鼠
+    summonCap: 4,
     intents: [
       { id: 'summoner_hex', type: 'debuff', status: 'vulnerable', statusValue: 2, text: '蚀咒' },
       { id: 'summoner_staff', type: 'attack', value: 12, text: '杖击' },

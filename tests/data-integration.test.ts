@@ -40,7 +40,7 @@ test('敌人表 12 个：8 普通 + 3 精英 + 1 Boss（240 HP 三阶段）', ()
   assert.deepEqual(Array.from(new Set(boss.intents.map((intent) => intent.phase))).sort(), [1, 2, 3]);
   const summoner = ENEMIES.find((enemy) => enemy.id === 'elite_summoner');
   assert.equal(summoner?.mechanic, 'summon');
-  assert.equal(summoner?.summonCap, 3);
+  assert.equal(summoner?.summonCap, 4);
   // E-21：Boss 阶段阈值来自数据，不写死在代码
   assert.deepEqual(boss.phaseThresholds, [160, 80]);
   assert.equal(enemyPhase(240, boss), 1);
