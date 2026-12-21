@@ -81,6 +81,8 @@ export interface BattleStats {
 
 export interface BattleState {
   seed: number;
+  // QA determinism 抽验专用：允许精英/Boss 建场，未实现的机制/特殊意图跳过并记账
+  allowPendingMechanics: boolean;
   phase: BattlePhase;
   turn: number;
   player: PlayerState;

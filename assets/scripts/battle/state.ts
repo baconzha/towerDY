@@ -19,15 +19,17 @@ export interface CreateBattleInput {
   deck?: readonly string[];
   enemyIds?: readonly string[];
   playerHp?: number;
+  // 仅 QA determinism 抽验：允许 tier !== 'normal'；不实现 CD-08/09 机制，特殊意图跳过
+  allowPendingMechanics?: boolean;
 }
 
-function createEnemyStates(enemyIds: readonly string[], content: ContentPack): EnemyState[] {
+function createEnemyStates(enemyIds: readonly string[], content: ContentPack, allowPendingMechanics: boolean): EnemyState[] {
   return enemyIds.map((defId, index) => {
     const def = content.enemies[defId];
     if (!def) throw new Error(`敌人表缺少 id: ${defId}`);
     // 数据已按 GC-03 接入，但精英三机制与 Boss 三阶段结算属 CD-08/CD-09（G1-A 之后）
     // 不做半成品：直接抛错，避免把"护盾 +6 / 召唤 / 狂暴"当成不存在的机制静默跑
-    if (def.tier !== 'normal') {
+    if (def.tier !== 'normal' && !allowPendingMechanics) {
       throw new Error(`精英/Boss 结算未接入（CD-08/CD-09）: ${def.id}`);
     }
     const first: IntentDef = def.intents[0];
@@ -49,6 +51,7 @@ function createEnemyStates(enemyIds: readonly string[], content: ContentPack): E
 export function cloneBattleState(state: BattleState): BattleState {
   return {
     seed: state.seed,
+    allowPendingMechanics: state.allowPendingMechanics,
     phase: state.phase,
     turn: state.turn,
     player: {
@@ -82,8 +85,10 @@ export function createBattle(input: CreateBattleInput, content: ContentPack): Ba
     maxEnergy: playerDef.energyPerTurn,
   };
   const seed = input.seed >>> 0;
+  const allowPendingMechanics = input.allowPendingMechanics === true;
   const state: BattleState = {
     seed,
+    allowPendingMechanics,
     // 建场时视为"尚未进入玩家回合"，由 beginPlayerTurnInPlace 推进到第 1 回合
     phase: 'EnemyTurn',
     turn: 0,
@@ -100,8 +105,16 @@ export function createBattle(input: CreateBattleInput, content: ContentPack): Ba
     log: [],
     stats: { damageDealt: 0, damageTaken: 0, cardsPlayed: 0, autoAttacks: 0, turnsPlayed: 0 },
   };
-  state.enemies = createEnemyStates(input.enemyIds ?? defaultEnemyIds(content), content);
+  state.enemies = createEnemyStates(input.enemyIds ?? defaultEnemyIds(content), content, allowPendingMechanics);
   pushLog(state, { turn: 0, kind: 'battleStart', note: `seed=${seed}` });
+  if (allowPendingMechanics) {
+    // 抽验口径：精英/Boss 的 shield/summon/rage 与 Boss 阶段全部不生效，逐敌记账
+    for (const enemy of state.enemies) {
+      const def = content.enemies[enemy.defId];
+      if (!def || def.tier === 'normal') continue;
+      pushLog(state, { turn: 0, kind: 'battleStart', target: enemy.id, note: `pending-mechanics:${def.mechanic ?? def.tier}` });
+    }
+  }
   hooks?.emit({ hook: 'onBattleStart', turn: 0 });
   // BattleStart 顺序：onBattleStart → 洗牌 → 揭示意图 → PlayerTurn（GD-02 §9）
   shuffleDrawPileInPlace(state);
@@ -198,7 +211,11 @@ function executeEnemyIntentInPlace(state: BattleState, enemy: EnemyState, conten
   const hooks = getBattleHooks();
   const intent = enemy.intent;
   if (intent.type === 'special') {
-    // 不做假实现：召唤/护盾/狂暴由 CD-08 接入
+    // 默认不做假实现；QA determinism 抽验显式放行时跳过并记账
+    if (state.allowPendingMechanics) {
+      pushLog(state, { turn: state.turn, kind: 'enemyAct', actor: enemy.id, note: `skipped-special:${intent.id}` });
+      return;
+    }
     throw new Error(`意图类型尚未实现（CD-08 范围）: ${intent.type} / ${intent.id}`);
   }
   pushLog(state, {
