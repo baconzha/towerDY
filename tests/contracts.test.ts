@@ -57,6 +57,10 @@ test('同一 hook 内按 relicOrder 串行，handler 只返回 patch', () => {
     assert.deepEqual(order, ['early', 'late']);
     // patch-only：遗物没有改动真实状态
     assert.equal(after.player.energy, state.player.energy - 1);
+    // 营火壶 campHealBonus:10 走同一 patch 通道，多遗物加法叠加
+    hooks.register('relic_camp_kettle', 20, 'onNodeEnter', () => ({ campHealBonus: 10 }));
+    hooks.register('relic_camp_extra', 40, 'onNodeEnter', () => ({ campHealBonus: 5 }));
+    assert.equal(hooks.emit({ hook: 'onNodeEnter', turn: 0 }).campHealBonus, 15);
   } finally {
     clearBattleHooks();
   }

@@ -46,8 +46,8 @@ export interface CardUpgrade {
 export interface CardDef {
   id: string;
   name: string;
-  // GD-03d errata：数据行已全部删 desc，接口这里必须可选，否则数据与类型自相矛盾
-  desc?: string;
+  desc?: string;  // 裁 C：文案外置到 GD-03c CSV，本文件不带文案
+
   type: CardType;
   cost: number;
   rarity: CardRarity;

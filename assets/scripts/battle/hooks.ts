@@ -31,6 +31,8 @@ export interface HookPatch {
   damageDelta?: number;
   priceMultiplier?: number;
   priceDelta?: number;
+  // 营火回血加成（GD-04 营火壶 campHealBonus:10），由节点层累加后加到基准回血
+  campHealBonus?: number;
   flags?: Record<string, number>;
 }
 
@@ -63,6 +65,7 @@ export interface EmitResult {
   damageDelta: number;
   priceMultiplier: number;
   priceDelta: number;
+  campHealBonus: number;
 }
 
 export class HookBus {
@@ -90,7 +93,7 @@ export class HookBus {
   }
 
   emit(ctx: HookContext): EmitResult {
-    const result: EmitResult = { damageMultiplier: 1, damageDelta: 0, priceMultiplier: 1, priceDelta: 0 };
+    const result: EmitResult = { damageMultiplier: 1, damageDelta: 0, priceMultiplier: 1, priceDelta: 0, campHealBonus: 0 };
     for (const entry of this.entries) {
       if (entry.hook !== ctx.hook) continue;
       const patch = entry.handler({ ...ctx, relicId: entry.relicId }) ?? {};
@@ -98,6 +101,7 @@ export class HookBus {
       if (patch.damageDelta !== undefined) result.damageDelta += patch.damageDelta;
       if (patch.priceMultiplier !== undefined) result.priceMultiplier *= patch.priceMultiplier;
       if (patch.priceDelta !== undefined) result.priceDelta += patch.priceDelta;
+      if (patch.campHealBonus !== undefined) result.campHealBonus += patch.campHealBonus;
       if (patch.flags) {
         for (const key of Object.keys(patch.flags)) this.runFlags[key] = patch.flags[key];
       }
