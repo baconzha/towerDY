@@ -81,6 +81,7 @@ function summonInPlace(state: BattleState, summoner: EnemyState, intent: IntentD
 export function cloneBattleState(state: BattleState): BattleState {
   return {
     seed: state.seed,
+    attacksPlayedThisTurn: state.attacksPlayedThisTurn,
     phase: state.phase,
     turn: state.turn,
     player: {
@@ -121,6 +122,7 @@ export function createBattle(input: CreateBattleInput, content: ContentPack): Ba
   const seed = input.seed >>> 0;
   const state: BattleState = {
     seed,
+    attacksPlayedThisTurn: 0,
     // 建场时视为"尚未进入玩家回合"，由 beginPlayerTurnInPlace 推进到第 1 回合
     phase: 'EnemyTurn',
     turn: 0,
@@ -184,6 +186,8 @@ export function beginPlayerTurnInPlace(state: BattleState, content: ContentPack)
   state.turn += 1;
   state.stats.turnsPlayed = state.turn;
   state.phase = 'PlayerTurn';
+  // 每回合开始重置本回合 attack 计数（relic_hourglass 用）
+  state.attacksPlayedThisTurn = 0;
   pushLog(state, { turn: state.turn, kind: 'turnStart', actor: 'player' });
 
   // P1：首回合是否保留护甲由表字段决定，不在代码里写死（M-03）

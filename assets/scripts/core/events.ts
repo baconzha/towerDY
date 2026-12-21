@@ -21,6 +21,18 @@ export interface UiEventPayload {
   'ui:reviveAd': { result: 'success' | 'fail' | 'cancel' | 'timeout' };
 }
 
+// GD-09 埋点口径：ad_fail.reason 的频控计数规则
+// no_fill = 广告库存未填充，广告未展示 → 不消耗频控次数；load_error 同理
+// user_cancel / timeout = 已发起播放后失败 → 消耗频控次数
+export const AD_FAIL_REASONS = ['no_fill', 'load_error', 'user_cancel', 'timeout'] as const;
+export type AdFailReason = (typeof AD_FAIL_REASONS)[number];
+export const AD_FAIL_COUNTS_TO_FREQUENCY_CAP: Readonly<Record<AdFailReason, boolean>> = {
+  no_fill: false,
+  load_error: false,
+  user_cancel: true,
+  timeout: true,
+};
+
 // 逻辑 → UI 的状态广播；UI 收到后自行重绘，不回写状态
 export type StateEventName =
   | 'state:battle'

@@ -30,7 +30,7 @@ npm test                    # 编译 + 跑全部单测
 npm run typecheck           # 只做类型检查
 npm run lint:data           # 校验卡表/玩家表/敌人意图表
 npm run validate:cocos -- --root <工程根> [--post-import]   # prefab/.scene 结构校验（uuid/组件字段/节点树/@2x）
-npm run sim -- --seed 1 --runs 100 --policy greedy --build 力量叠伤
+npm run sim -- --seed 1 --runs 100 --policy greedy --archetype 力量叠伤
 npm run sim -- --seed 1 --runs 100 --policy idle --enemies rot_rat --out .sim-out/report.json
 ```
 

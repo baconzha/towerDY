@@ -85,6 +85,8 @@ export interface BattleState {
   seed: number;
   phase: BattlePhase;
   turn: number;
+  // relic_hourglass：本回合打出的 attack 牌数；玩家回合开始重置，随战斗状态走，不用全局变量
+  attacksPlayedThisTurn: number;
   player: PlayerState;
   enemies: EnemyState[];
   deck: DeckState;

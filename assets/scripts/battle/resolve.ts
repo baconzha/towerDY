@@ -152,6 +152,7 @@ function playCardInPlace(
   // 先离开手牌，effects 结算完再进弃牌/消耗堆（GD-02 §2.2）
   removeFromHand(state, handIndex);
   state.stats.cardsPlayed += 1;
+  if (card.type === 'attack') state.attacksPlayedThisTurn += 1;
   pushLog(state, {
     turn: state.turn,
     kind: 'cardPlay',

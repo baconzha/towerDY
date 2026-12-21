@@ -1,5 +1,5 @@
 // 跑分 CLI（CD-04）：node 批量对局，输出 JSON
-// 用法：npm run sim -- --seed 1 --runs 100 --policy greedy [--out report.json] [--build 名称] [--twice]
+// 用法：npm run sim -- --seed 1 --runs 100 --policy greedy [--out report.json] [--archetype 名称] [--twice] [--no-build]
 //       npm run sim -- --replay save.json   # SAV-05：按存档 seed + replay.actions 重放一局
 // --twice：同一进程内跑两轮，输出 determinism 块；两轮不一致时退出码 1（RNG-01 入口）
 
@@ -44,7 +44,7 @@ export interface SimReport {
     seed: number;
     runs: number;
     policy: PolicyName;
-    build: string;
+    archetype: string;
     twice: boolean;
     generatedAt: string;
   };
@@ -249,7 +249,7 @@ export function simulate(
   policy: PolicyName,
   content: ContentPack = CONTENT,
   enemyIds?: readonly string[],
-  build = '',
+  archetype = '',
   twice = false,
 ): SimReport {
   const first = runBatch(baseSeed, runs, policy, content, enemyIds);
@@ -260,7 +260,7 @@ export function simulate(
       seed: baseSeed,
       runs,
       policy,
-      build,
+      archetype,
       twice,
       generatedAt: new Date().toISOString(),
     },
@@ -292,11 +292,28 @@ function readArg(argv: readonly string[], name: string, fallback: string): strin
 
 function main(): void {
   const argv = process.argv.slice(2);
+  if (argv.indexOf('--help') >= 0 || argv.indexOf('-h') >= 0) {
+    console.log(
+      [
+        '用法: npm run sim -- [选项]',
+        '  --seed <n>        随机种子（默认 1）',
+        '  --runs <n>        局数（默认 100）',
+        '  --policy <name>   greedy | attackOnly | idle',
+        '  --enemies <ids>   逗号分隔的敌人 id',
+        '  --archetype <名>  仅打标记，D18 前不施加抓牌权重，不能当正式分段结果',
+        '  --twice           同进程跑两轮比对（RNG-01）',
+        '  --replay <file>   重放存档动作',
+        '  --out <file>      输出 JSON；带 --out 才打印摘要行',
+        '  --no-build        跳过 codegen + tsc，直接跑已编译产物（只读快照用）',
+      ].join('\n'),
+    );
+    return;
+  }
   const seed = Number(readArg(argv, 'seed', '1'));
   const runs = Number(readArg(argv, 'runs', '100'));
   const policy = readArg(argv, 'policy', 'greedy') as PolicyName;
   const out = readArg(argv, 'out', '');
-  const build = readArg(argv, 'build', '');
+  const archetype = readArg(argv, 'archetype', '');
   const enemiesArg = readArg(argv, 'enemies', '');
   const enemyIds = enemiesArg ? enemiesArg.split(',').map((id) => id.trim()).filter((id) => id.length > 0) : undefined;
   const replayPath = readArg(argv, 'replay', '');
@@ -322,8 +339,8 @@ function main(): void {
   }
   // --twice：同进程跑两轮，供 QA 的 RNG-01 双轮一致性检查
   const twice = argv.indexOf('--twice') >= 0;
-  // --build 标记用于按 GD-10 六套 Build 分组统计（D18 前接入正式 Build 判定）
-  const report = simulate(seed, Math.floor(runs), policy, CONTENT, enemyIds, build, twice);
+  // --archetype 只打分组标记：D18 前不施加抓牌权重，不能当正式分段结果
+  const report = simulate(seed, Math.floor(runs), policy, CONTENT, enemyIds, archetype, twice);
   const json = JSON.stringify(report, null, 2);
   if (out) {
     mkdirSync(dirname(out) || '.', { recursive: true });
@@ -332,7 +349,7 @@ function main(): void {
     console.log(
       `runs=${report.meta.runs} seed=${seed} policy=${policy} win=${s.wins} lose=${s.losses} ` +
         `timeout=${s.timeouts} winRate=${(s.winRate * 100).toFixed(1)}% avgTurns=${s.avgTurns.toFixed(1)}` +
-        ` build=${build || '-'} digest=${s.digest}` +
+        ` archetype=${archetype || '-'} digest=${s.digest}` +
         (report.determinism ? ` twice=${report.determinism.same ? 'same' : 'MISMATCH'}` : ''),
     );
     if (report.determinism && !report.determinism.same) process.exitCode = 1;
