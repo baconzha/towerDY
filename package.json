@@ -14,7 +14,7 @@
     "typecheck": "tsc -p tsconfig.node.json --noEmit",
     "pretest": "node -e \"require('fs').rmSync('.node-build',{recursive:true,force:true})\" && npm run build:data",
     "test": "npm run build:node && node --test \".node-build/tests/*.test.js\"",
-    "sim": "npm run build:node && node .node-build/tools/run-sim/index.js",
+    "sim": "node tools/run-sim/launch.js",
     "lint:data": "npm run build:node && node .node-build/tools/lint-data/index.js",
     "export:cards": "npm run build:node && node .node-build/tools/export-card-table/index.js",
     "build:data": "node tools/gen-card-text/index.js && node tools/gen-badge-anchor/index.js"
