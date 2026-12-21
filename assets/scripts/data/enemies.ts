@@ -131,7 +131,7 @@ export const ENEMIES: readonly EnemyDef[] = [
     intents: [
       { id: 'gar_harden', type: 'defend', value: 6, weight: 30, text: '硬化' },
       { id: 'gar_smash', type: 'attack', value: 9, weight: 50, text: '砸击' },
-      { id: 'gar_roar', type: 'buff', status: 'strength', statusValue: 1, weight: 20, text: '低吼' },
+      { id: 'gar_roar', type: 'buff', status: 'strength', statusValue: 2, weight: 20, text: '低吼' },
     ],
   },
   {
