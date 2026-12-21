@@ -12,13 +12,14 @@ assets/scripts/
             upgrade.ts（营火升级判定：M-81 可升清单 / M-82 无目标置灰文案）
             resolve.ts（出牌与结算纯函数）· status.ts（护甲与四关键词）· intent.ts（意图）
             damage.ts（伤害与胜负）· hooks.ts（8 hook 白名单）· log.ts · rand.ts
-  data/     cards.ts（契约 + 合并导出 30 张）· cards.starter.ts（GD-03 十张初始卡）
-            cards.pool.ts（GC-01 二十张池卡，含 upgrade）· battle.ts（PlayerDef 定稿）
-            cards.starter.ts 内含 STARTER_UPGRADES（9 张）与 STARTER_NO_UPGRADE（tactics）
+  data/     cards.ts（唯一合并点：base 结构 + GC 升级 + CSV 文案，导出 30 张）
+            cards.starter.base.ts（GD-03d 逐字节副本：10 张初始卡结构，无 desc）
+            cards.starter.ts（GC 逐字节副本：STARTER_UPGRADES 9 条 + tactics:null）
+            cards.pool.ts（GC-01 二十张池卡，无 desc）· battle.ts（PlayerDef 定稿）
             enemies.ts（GD-05 契约 + GC-03 数值：8 普通 / 3 精英 / 1 Boss）· index.ts（ContentPack）
   boot/     GameRoot.ts（Cocos 组件：分辨率 / 探针 / 切后台暂停）
 tools/      run-sim/（跑分 CLI）· lint-data/（表合法性校验）
-tests/      node:test 单测（91 条）
+tests/      node:test 单测（93 条）
 ```
 
 ## 命令
@@ -36,6 +37,8 @@ npm run sim -- --seed 1 --runs 100 --policy idle --enemies rot_rat --out .sim-ou
 输出 JSON 的 `summary.digest` 是 `runs` 的 sha256，同 seed 两次跑分 digest 必须一致。
 
 ## 约定（B 方向硬规则）
+
+- 初始卡改哪份：结构/文案字段改 `b1/gd/GD-03d-初始卡无desc.ts`，升级数值改 `b1/gc/cards.starter.ts`；仓库内 `cards.starter.base.ts` / `cards.starter.ts` 只做逐字节同步、不手改，合并只发生在 `cards.ts`。
 
 - 随机只走 `rng(seed, RngStream)`；禁止 `Math.random()`，禁止跨子流共用序列。
 - `resolve(state, play, content)` 是纯函数：不改入参，非法出牌原样返回。
